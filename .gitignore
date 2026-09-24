@@ -1,0 +1,13 @@
+# Dataset: ~600 MB, above GitHub's 100 MB file limit. Download from Kaggle
+# (Berkeley Earth "Climate Change: Earth Surface Temperature Data") into data/.
+data/
+*.zip
+
+# Environment
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+spark-warehouse/
+metastore_db/
+derby.log

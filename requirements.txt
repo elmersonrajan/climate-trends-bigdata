@@ -1,0 +1,7 @@
+pyspark==3.5.3
+pandas
+numpy
+scipy
+matplotlib
+seaborn
+kagglehub
