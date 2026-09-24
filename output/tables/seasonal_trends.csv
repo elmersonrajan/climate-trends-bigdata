@@ -1,0 +1,9 @@
+hemisphere,season,cities,mean_slope
+Northern,Autumn,2896,0.878
+Northern,Spring,2896,1.188
+Northern,Summer,2896,0.831
+Northern,Winter,2896,1.079
+Southern,Autumn,614,0.979
+Southern,Spring,614,1.063
+Southern,Summer,614,0.862
+Southern,Winter,614,1.056
