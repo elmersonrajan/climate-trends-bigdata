@@ -1,0 +1,233 @@
+Country,year,month,record_temp
+Australia,2013,1,29.86
+Namibia,2013,2,26.65
+Albania,2012,7,25.47
+Argentina,2012,1,23.29
+Bahrain,2012,7,37.47
+Bulgaria,2012,7,25.06
+Canada,2012,7,14.8
+Eritrea,2012,6,31.49
+Greece,2012,7,27.57
+Kuwait,2012,7,38.84
+Macedonia,2012,7,24.51
+Moldova,2012,7,25.23
+Montenegro,2012,7,24.23
+Nepal,2012,6,23.44
+Qatar,2012,7,37.6
+Romania,2012,7,24.02
+Saint Pierre And Miquelon,2012,8,18.13
+Saudi Arabia,2012,7,36.5
+Serbia,2012,7,24.45
+Suriname,2012,11,28.59
+United States,2012,7,23.01
+Dominica,2011,6,28.9
+Ethiopia,2011,4,26.2
+Martinique,2011,6,28.9
+Mauritania,2011,6,34.7
+Pakistan,2011,6,31.23
+Belarus,2010,7,22.81
+Benin,2010,3,31.72
+Cameroon,2010,4,27.72
+China,2010,7,21.04
+Cyprus,2010,8,29.79
+Egypt,2010,8,32.59
+Estonia,2010,7,22.33
+Gaza Strip,2010,8,30.4
+Ghana,2010,3,30.73
+Guyana,2010,3,28.26
+Iran,2010,7,31.65
+Israel,2010,8,30.46
+Japan,2010,8,26.64
+Jordan,2010,8,31.79
+Latvia,2010,7,22.28
+Lebanon,2010,8,29.44
+Lithuania,2010,7,21.79
+Mali,2010,5,35.33
+Nigeria,2010,4,31.83
+Palestina,2010,8,27.04
+Russia,2010,7,16.89
+Senegal,2010,5,32.87
+Sierra Leone,2010,3,29.55
+Syria,2010,8,32.65
+Trinidad And Tobago,2010,3,28.41
+Turkey,2010,8,26.27
+United Arab Emirates,2010,7,37.75
+Venezuela,2010,3,27.81
+Aruba,2009,9,30.79
+Bhutan,2009,7,19.31
+"Bonaire, Saint Eustatius And Saba",2009,9,29.93
+Brazil,2009,11,27.15
+Cayman Islands,2009,7,30.19
+Cuba,2009,7,28.87
+Curaçao,2009,9,30.05
+Djibouti,2009,7,35.18
+Greenland,2009,7,0.34
+Morocco,2009,7,28.91
+Oman,2009,7,35.1
+Paraguay,2009,11,29.5
+Bolivia,2008,11,24.51
+Dominican Republic,2007,7,28.58
+French Southern And Antarctic Lands,2007,1,10.15
+Heard Island And Mcdonald Islands,2007,1,6.74
+Mongolia,2007,7,20.72
+Somalia,2007,5,29.6
+Togo,2007,3,30.98
+Armenia,2006,8,25.29
+Azerbaijan,2006,8,26.68
+Belgium,2006,7,22.84
+Czech Republic,2006,7,22.09
+Georgia,2006,8,22.97
+Germany,2006,7,22.34
+Luxembourg,2006,7,23.14
+Netherlands,2006,7,21.8
+Poland,2006,7,22.51
+United Kingdom,2006,7,18.16
+Angola,2005,10,25.17
+Anguilla,2005,9,29.64
+Antigua And Barbuda,2005,9,29.33
+Bahamas,2005,7,29.61
+Barbados,2005,9,29.05
+British Virgin Islands,2005,9,29.33
+Central African Republic,2005,2,29.87
+Congo (Democratic Republic Of The),2005,2,26.19
+Fiji,2005,2,27.9
+Gambia,2005,5,31.66
+Grenada,2005,9,29.16
+Guadeloupe,2005,9,29.15
+Guinea Bissau,2005,5,30.46
+Kenya,2005,3,27.18
+Montserrat,2005,9,29.23
+Puerto Rico,2005,9,28.5
+Saint Barthélemy,2005,9,29.64
+Saint Kitts And Nevis,2005,9,28.71
+Saint Lucia,2005,9,29.28
+Saint Martin,2005,9,29.64
+Saint Vincent And The Grenadines,2005,9,29.39
+Sint Maarten,2005,9,29.64
+Tanzania,2005,2,25.04
+Uganda,2005,2,26.5
+Virgin Islands,2005,9,29.33
+Zambia,2005,10,26.28
+New Caledonia,2004,2,27.62
+Solomon Islands,2004,1,28.28
+Tonga,2004,2,27.39
+Western Sahara,2004,8,30.09
+Algeria,2003,7,35.83
+American Samoa,2003,1,28.54
+Andorra,2003,8,24.31
+Bosnia And Herzegovina,2003,8,24.04
+Croatia,2003,8,25.51
+Finland,2003,7,18.97
+France,2003,8,23.42
+Iceland,2003,8,10.82
+Italy,2003,8,26.12
+Liechtenstein,2003,8,18.44
+Monaco,2003,8,23.04
+Norway,2003,7,13.48
+Samoa,2003,1,28.22
+San Marino,2003,8,27.27
+Slovenia,2003,8,24.03
+Spain,2003,8,25.66
+Switzerland,2003,8,21.09
+Taiwan,2003,7,28.85
+Tunisia,2003,7,33.35
+Christmas Island,2002,5,27.98
+Libya,2002,7,33.15
+Mayotte,2002,4,28.99
+Niue,2002,2,28.68
+Cape Verde,2001,9,28.42
+Ukraine,2001,7,23.94
+Iraq,2000,7,37.4
+Malta,1999,8,28.92
+Baker Island,1998,3,28.03
+Burkina Faso,1998,4,33.67
+Cambodia,1998,4,30.43
+Chad,1998,5,33.42
+Colombia,1998,2,27.21
+Comoros,1998,3,28.65
+Congo,1998,2,27.11
+Costa Rica,1998,4,28.86
+Côte D'Ivoire,1998,3,29.99
+Ecuador,1998,2,24.34
+El Salvador,1998,4,27.99
+Equatorial Guinea,1998,2,27.93
+Gabon,1998,2,27.19
+Guinea,1998,4,29.76
+Indonesia,1998,5,27.48
+Kazakhstan,1998,7,25.56
+Liberia,1998,3,28.45
+Madagascar,1998,1,26.67
+Malaysia,1998,5,28.26
+Mauritius,1998,2,27.74
+Mexico,1998,6,26.93
+New Zealand,1998,2,17.7
+Nicaragua,1998,4,29.25
+Palau,1998,5,28.81
+Panama,1998,3,29.05
+Peru,1998,2,22.72
+Philippines,1998,5,29.16
+Reunion,1998,2,27.38
+Sao Tome And Principe,1998,2,28.43
+Seychelles,1998,4,29.22
+Singapore,1998,5,28.88
+Sri Lanka,1998,5,29.74
+Sudan,1998,5,32.12
+Yemen,1998,6,32.74
+Afghanistan,1997,7,28.53
+Burundi,1997,9,22.7
+Denmark,1997,8,20.89
+French Guiana,1997,10,28.03
+Haiti,1997,8,29.43
+Rwanda,1997,9,21.66
+Turks And Caicas Islands,1997,8,30.45
+Uruguay,1997,1,25.83
+Ireland,1995,8,18.09
+Isle Of Man,1995,8,17.82
+Zimbabwe,1995,10,26.6
+North Korea,1994,7,23.95
+South Korea,1994,7,28.07
+Austria,1992,8,20.08
+Hungary,1992,8,24.93
+Slovakia,1992,8,22.16
+Falkland Islands (Islas Malvinas),1990,2,11.62
+Portugal,1989,7,24.69
+Swaziland,1987,2,24.82
+Uzbekistan,1984,7,30.38
+Chile,1983,1,15.49
+Federated States Of Micronesia,1983,5,28.52
+Guam,1983,6,28.86
+Guatemala,1983,5,26.67
+Honduras,1983,5,28.31
+Lesotho,1983,1,21.52
+Northern Mariana Islands,1983,6,28.86
+South Africa,1983,1,24.65
+Thailand,1983,4,30.44
+Turkmenistan,1983,7,32.14
+Belize,1980,5,28.92
+Bangladesh,1979,5,29.79
+Burma,1979,5,28.49
+Laos,1977,6,28.59
+Timor Leste,1976,11,28.5
+Botswana,1972,12,28.86
+Malawi,1957,11,26.17
+Mozambique,1957,11,27.95
+Kyrgyzstan,1956,7,19.28
+Guernsey,1947,8,19.7
+Jersey,1947,8,19.7
+Tajikistan,1944,7,19.36
+Papua New Guinea,1942,3,25.93
+Kingman Reef,1941,10,29.13
+Kiribati,1941,10,28.72
+Palmyra Atoll,1941,10,29.15
+Svalbard And Jan Mayen,1922,7,6.09
+India,1921,5,31.33
+Niger,1914,6,35.0
+Åland,1914,7,19.86
+Vietnam,1912,6,28.46
+South Georgia And The South Sandwich Isla,1907,2,6.93
+Sweden,1901,7,17.92
+French Polynesia,1878,3,28.62
+Jamaica,1869,7,28.82
+Hong Kong,1854,7,29.68
+Macau,1854,7,29.77
+Faroe Islands,1852,7,12.86
