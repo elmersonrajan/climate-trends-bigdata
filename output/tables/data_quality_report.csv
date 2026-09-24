@@ -1,0 +1,9 @@
+dataset,step,rows
+City,raw rows,8599212
+City,after dropping null temperature,8235082
+City,after removing duplicates,8235082
+City,after removing out-of-range readings,8235082
+Country,raw rows,577462
+Country,after dropping null temperature,544811
+Country,after removing continent / duplicate series,519235
+Country,after duplicates + range check,519235
