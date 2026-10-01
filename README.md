@@ -95,10 +95,13 @@ per-city yearly means (693,249 city-years).
 
 | Engine | Time |
 |---|---:|
-| pandas, single process | 32.8 s |
-| Spark local[1], 1 core | 72.6 s |
-| Spark local[*], 8 cores | **11.3 s** (2.9× faster than pandas) |
-| MapReduce streaming, 8 local mappers (global yearly mean) | 10.9 s |
+| pandas, single process | 33.1 s |
+| Spark local[1], 1 core | 75.0 s |
+| Spark local[*], 8 cores | **15.9 s** (2.1× faster than pandas) |
+| MapReduce streaming, 8 local mappers (global yearly mean) | 6.3 s |
+
+Times are from one run on an 8-core laptop and vary by a few seconds between
+runs; rerun `src/benchmark.py` to regenerate the table and chart.
 
 The speed-up comes from **parallelism, not from Spark itself**. On one core
 Spark is slower than pandas because of JVM and scheduling overhead. Its value is
