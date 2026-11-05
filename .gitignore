@@ -11,3 +11,6 @@ __pycache__/
 spark-warehouse/
 metastore_db/
 derby.log
+
+# Tamil Nadu raw download (~950 MB when complete) - refetch with src/fetch_tn.py
+data_tn/
