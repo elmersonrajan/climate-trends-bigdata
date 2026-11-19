@@ -118,6 +118,23 @@ section { padding-block: 34px; border-top: 1px solid var(--line); }
 .chartbox.mid { height: 260px; }
 .chartbox.short { height: 200px; }
 
+/* ---- live panel ---- */
+.livesum { display: flex; gap: 22px; flex-wrap: wrap; align-items: baseline; margin-bottom: 14px; }
+.livesum .big { font-family: var(--mono); font-size: 25px; font-weight: 600; }
+.livesum .lab { font-size: 12.5px; color: var(--ink-2); }
+.livegrid { display: grid; gap: 7px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
+.lcard { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--bg); min-width: 0; }
+.lcard .d { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lcard .t { font-family: var(--mono); font-size: 18px; font-weight: 600; margin-top: 1px; }
+.lcard .m { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+.lcard .wet { color: var(--cool); }
+.livestate { font-size: 13.5px; color: var(--ink-2); padding: 14px 2px; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warm); margin-right: 7px; vertical-align: middle; }
+@media (prefers-reduced-motion: no-preference) {
+  .dot.pulse { animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
+}
+
 /* ---- heatmap ---- */
 .hm-scroll { overflow-x: auto; margin-top: 14px; }
 .hm { border-collapse: separate; border-spacing: 2px; font-family: var(--mono); font-size: 11px; }
@@ -201,6 +218,23 @@ a { color: var(--cool); }
     </p>
     <div class="tiles" id="tiles"></div>
   </div>
+
+  <section id="live">
+    <div class="sechead">
+      <h2>Tamil Nadu right now</h2>
+      <span class="tag"><span class="dot pulse"></span>Live &middot; all 38 districts</span>
+    </div>
+    <p class="secsub">
+      Current conditions at every district headquarters, read live from the Open-Meteo
+      API in a single request. This is the <em>velocity</em> side of the project &mdash;
+      the archive below stops in 2013, but stations keep reporting every hour.
+    </p>
+    <div class="panel">
+      <div class="livesum" id="liveSummary"></div>
+      <div class="livegrid" id="liveGrid"></div>
+      <p class="note" id="liveMeta">Loading live conditions&hellip;</p>
+    </div>
+  </section>
 
   <section>
     <div class="sechead"><h2>The warming signal</h2><span class="tag">Global land</span></div>
@@ -707,6 +741,87 @@ a { color: var(--cool); }
   q.addEventListener("input", render);
   sortSel.addEventListener("change", render);
   render();
+
+  /* ---------------- live Tamil Nadu conditions ---------------- */
+  var TN = [
+    ["Ariyalur",11.14,79.08],["Chengalpattu",12.69,79.98],["Chennai",13.08,80.27],
+    ["Coimbatore",11.02,76.96],["Cuddalore",11.75,79.77],["Dharmapuri",12.13,78.16],
+    ["Dindigul",10.37,77.98],["Erode",11.34,77.72],["Kallakurichi",11.74,78.96],
+    ["Kanchipuram",12.84,79.70],["Kanyakumari",8.18,77.43],["Karur",10.96,78.08],
+    ["Krishnagiri",12.53,78.21],["Madurai",9.93,78.12],["Mayiladuthurai",11.10,79.65],
+    ["Nagapattinam",10.77,79.84],["Namakkal",11.22,78.17],["Nilgiris",11.41,76.69],
+    ["Perambalur",11.23,78.88],["Pudukkottai",10.38,78.82],["Ramanathapuram",9.37,78.83],
+    ["Ranipet",12.93,79.33],["Salem",11.66,78.15],["Sivagangai",9.85,78.48],
+    ["Tenkasi",8.96,77.31],["Thanjavur",10.79,79.14],["Theni",10.01,77.48],
+    ["Thoothukudi",8.76,78.13],["Tiruchirappalli",10.79,78.70],["Tirunelveli",8.71,77.76],
+    ["Tirupathur",12.50,78.57],["Tiruppur",11.11,77.34],["Tiruvallur",13.14,79.91],
+    ["Tiruvannamalai",12.23,79.07],["Tiruvarur",10.77,79.64],["Vellore",12.92,79.13],
+    ["Viluppuram",11.94,79.49],["Virudhunagar",9.57,77.96]
+  ];
+
+  function heatColor(t) {
+    /* 22 C reads cool, 40 C reads hot - the same hues as the anomaly charts. */
+    var f = Math.max(0, Math.min(1, (t - 22) / 18));
+    var c0 = [37, 99, 168], c1 = [194, 69, 45];
+    return "rgb(" + c0.map(function (c, i) { return Math.round(c + (c1[i] - c) * f); }).join(",") + ")";
+  }
+
+  function liveState(msg) {
+    document.getElementById("liveGrid").innerHTML = "";
+    document.getElementById("liveSummary").innerHTML = '<div class="livestate">' + msg + "</div>";
+  }
+
+  function loadLive() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" +
+      TN.map(function (d) { return d[1]; }).join(",") + "&longitude=" +
+      TN.map(function (d) { return d[2]; }).join(",") +
+      "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m" +
+      "&timezone=Asia%2FKolkata";
+
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (res) {
+      var list = (Array.isArray(res) ? res : [res]).map(function (p, i) {
+        var c = p.current || {};
+        return { name: TN[i][0], t: c.temperature_2m, rh: c.relative_humidity_2m,
+                 rain: c.precipitation, wind: c.wind_speed_10m, at: c.time };
+      }).filter(function (d) { return typeof d.t === "number"; });
+      if (!list.length) throw new Error("no readings returned");
+
+      var temps = list.map(function (d) { return d.t; });
+      var mean = temps.reduce(function (a, b) { return a + b; }, 0) / temps.length;
+      var sorted = list.slice().sort(function (a, b) { return b.t - a.t; });
+      var hot = sorted[0], cold = sorted[sorted.length - 1];
+      var wet = list.filter(function (d) { return d.rain > 0; });
+
+      document.getElementById("liveSummary").innerHTML =
+        '<div><div class="big" style="color:' + heatColor(mean) + '">' + mean.toFixed(1) +
+          ' &deg;C</div><div class="lab">state average</div></div>' +
+        '<div><div class="big" style="color:' + heatColor(hot.t) + '">' + hot.t.toFixed(1) +
+          ' &deg;C</div><div class="lab">hottest &middot; ' + hot.name + '</div></div>' +
+        '<div><div class="big" style="color:' + heatColor(cold.t) + '">' + cold.t.toFixed(1) +
+          ' &deg;C</div><div class="lab">coolest &middot; ' + cold.name + '</div></div>' +
+        '<div><div class="big">' + wet.length + '</div><div class="lab">districts with rain now</div></div>';
+
+      document.getElementById("liveGrid").innerHTML = sorted.map(function (d) {
+        return '<div class="lcard"><div class="d">' + d.name + "</div>" +
+          '<div class="t" style="color:' + heatColor(d.t) + '">' + d.t.toFixed(1) + " &deg;C</div>" +
+          '<div class="m' + (d.rain > 0 ? " wet" : "") + '">' + Math.round(d.rh) + "% RH" +
+          (d.rain > 0 ? " &middot; " + d.rain.toFixed(1) + " mm" : "") + "</div></div>";
+      }).join("");
+
+      var at = list[0].at ? list[0].at.replace("T", " ") : "just now";
+      document.getElementById("liveMeta").textContent =
+        "Observed " + at + " IST \u00b7 Open-Meteo \u00b7 refreshes every 10 minutes";
+    }).catch(function (err) {
+      liveState("Live conditions are unavailable in this view, which blocks outside requests. " +
+        "Open the dashboard from the project folder and the live panel works. (" + err.message + ")");
+      document.getElementById("liveMeta").textContent = "";
+    });
+  }
+  loadLive();
+  setInterval(loadLive, 600000);
 
   /* ---------------- theme-aware redraw ---------------- */
   build();

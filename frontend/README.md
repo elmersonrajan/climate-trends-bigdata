@@ -30,3 +30,23 @@ result data is inlined into the page, so it works offline during a demo.
 - The page follows the system light/dark theme and redraws its charts on a change.
 - The city search accepts modern Indian names (Chennai, Mumbai, Kolkata, Bengaluru,
   Puducherry); the archive itself stores the historic ones.
+
+## Live panel
+
+The top section reads current conditions for all 38 Tamil Nadu districts from the
+Open-Meteo forecast API — one request, no API key, no signup, refreshed every
+10 minutes. This is the project's "velocity" demonstration: the historical archive
+stops in 2013, but stations keep reporting.
+
+It needs an internet connection, and it only works where the page is allowed to
+make outside requests: opening `index.html` from the project folder works, while a
+shared Claude artifact blocks it and shows a short explanation instead.
+
+Endpoint used:
+
+```
+https://api.open-meteo.com/v1/forecast
+  ?latitude=<38 comma-separated lats>&longitude=<38 lons>
+  &current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m
+  &timezone=Asia/Kolkata
+```
