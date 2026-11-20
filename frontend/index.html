@@ -100,18 +100,56 @@ section { padding-block: 32px; border-top: 1px solid var(--line); }
 .chartbox.mid { height: 265px; }
 .chartbox.short { height: 205px; }
 
-/* live panel */
-.livesum { display: flex; gap: 22px; flex-wrap: wrap; align-items: baseline; margin-bottom: 14px; }
-.livesum .big { font-family: var(--mono); font-size: 25px; font-weight: 600; }
-.livesum .lab { font-size: 12.5px; color: var(--ink-2); }
-.livegrid { display: grid; gap: 7px; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
-.lcard { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; background: var(--bg); min-width: 0; }
-.lcard .d { font-size: 12px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.lcard .t { font-family: var(--mono); font-size: 18px; font-weight: 600; margin-top: 1px; }
-.lcard .m { font-family: var(--mono); font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
-.lcard .wet { color: var(--cool); }
+/* live panel - weather-app styling */
+.wx { display: grid; gap: 14px; grid-template-columns: 1.35fr 1fr; }
+@media (max-width: 760px) { .wx { grid-template-columns: 1fr; } }
+
+.wx-hero {
+  border-radius: 14px; padding: 22px 24px; color: #fff; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between;
+  background: linear-gradient(140deg, #2f4f7a, #1b2f4d);
+  box-shadow: 0 1px 2px rgba(0,0,0,.18);
+}
+.wx-hero .place { font-size: 15px; font-weight: 600; letter-spacing: .01em; opacity: .95; }
+.wx-hero .cond { font-size: 13px; opacity: .82; margin-top: 2px; }
+.wx-hero .mid { display: flex; align-items: center; gap: 16px; margin: 14px 0 16px; }
+.wx-hero .deg { font-family: var(--mono); font-size: 58px; font-weight: 600; line-height: 1; }
+.wx-hero .feels { font-size: 12.5px; opacity: .85; margin-top: 6px; }
+.wx-chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.wx-chip {
+  background: rgba(255,255,255,.16); border-radius: 999px;
+  padding: 5px 11px; font-size: 11.5px; display: flex; gap: 5px; align-items: baseline;
+}
+.wx-chip b { font-family: var(--mono); font-weight: 600; }
+
+.wx-near { display: grid; gap: 10px; grid-template-columns: 1fr; min-width: 0; }
+.wx-card {
+  display: flex; align-items: center; gap: 12px; min-width: 0;
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 11px; padding: 11px 14px;
+}
+.wx-card .nm { font-size: 13.5px; font-weight: 600; min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-card .cd { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
+.wx-card .tp { font-family: var(--mono); font-size: 21px; font-weight: 600; margin-left: auto; }
+
+.wx-rest {
+  margin-top: 14px; display: grid; gap: 7px;
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
+}
+.wx-mini {
+  background: var(--surface); border: 1px solid var(--line);
+  border-radius: 9px; padding: 9px 10px; min-width: 0;
+  display: flex; align-items: center; gap: 8px;
+}
+.wx-mini .n { font-size: 12px; color: var(--ink-2); min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx-mini .t { font-family: var(--mono); font-size: 14px; font-weight: 600; margin-left: auto; }
+.wx-ico { flex: none; display: block; }
+.wx-rain { color: var(--cool); }
 .livestate { font-size: 13.5px; color: var(--ink-2); padding: 14px 2px; }
-.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--warm); margin-right: 7px; vertical-align: middle; }
+.dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--warm); margin-right: 7px; vertical-align: middle; }
 @media (prefers-reduced-motion: no-preference) {
   .dot.pulse { animation: pulse 2.4s ease-in-out infinite; }
   @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
@@ -202,8 +240,11 @@ a { color: var(--cool); }
       the archive below ends in 2025, but stations keep reporting every hour.
     </p>
     <div class="panel">
-      <div class="livesum" id="liveSummary"></div>
-      <div class="livegrid" id="liveGrid"></div>
+      <div class="wx">
+        <div class="wx-hero" id="wxHero"></div>
+        <div class="wx-near" id="wxNear"></div>
+      </div>
+      <div class="wx-rest" id="wxRest"></div>
       <p class="note" id="liveMeta">Loading live conditions&hellip;</p>
     </div>
   </section>
@@ -671,55 +712,143 @@ a { color: var(--cool); }
     ["Tiruvannamalai",12.23,79.07],["Tiruvarur",10.77,79.64],["Vellore",12.92,79.13],
     ["Viluppuram",11.94,79.49],["Virudhunagar",9.57,77.96]
   ];
-  function heatColor(t) {
-    var f = Math.max(0, Math.min(1, (t - 22) / 18));
-    var c0 = [37, 99, 168], c1 = [194, 69, 45];
-    return "rgb(" + c0.map(function (c, i) { return Math.round(c + (c1[i] - c) * f); }).join(",") + ")";
+
+  /* Districts to show first, in this order. */
+  var FEATURED = ["Tirunelveli", "Thoothukudi", "Kanyakumari", "Tenkasi"];
+
+  /* WMO weather codes -> wording, icon and the hero's colour. */
+  function condition(code, isDay) {
+    var day = isDay !== 0;
+    if (code === 0) return { t: day ? "Clear" : "Clear night", i: day ? "sun" : "moon",
+                             g: day ? ["#4a90d9", "#2c5f94"] : ["#1e3360", "#101d3a"] };
+    if (code === 1) return { t: "Mainly clear", i: day ? "sun" : "moon",
+                             g: day ? ["#4f93d6", "#30618f"] : ["#22386a", "#121f3c"] };
+    if (code === 2) return { t: "Partly cloudy", i: day ? "partly" : "partlynight",
+                             g: day ? ["#5d8fbe", "#3a5d85"] : ["#273b63", "#151f38"] };
+    if (code === 3) return { t: "Overcast", i: "cloud",
+                             g: day ? ["#6b7f94", "#44546a"] : ["#2b3448", "#171d2a"] };
+    if (code === 45 || code === 48) return { t: "Fog", i: "fog", g: ["#7d8894", "#515a66"] };
+    if (code >= 51 && code <= 57) return { t: "Drizzle", i: "drizzle", g: ["#4f7d9e", "#2f4f68"] };
+    if (code >= 61 && code <= 67) return { t: "Rain", i: "rain", g: ["#44708f", "#27475e"] };
+    if (code >= 71 && code <= 77) return { t: "Snow", i: "snow", g: ["#7e93a8", "#4d5c6e"] };
+    if (code >= 80 && code <= 82) return { t: "Rain showers", i: "rain", g: ["#45728f", "#28485f"] };
+    if (code >= 85 && code <= 86) return { t: "Snow showers", i: "snow", g: ["#7e93a8", "#4d5c6e"] };
+    if (code === 95) return { t: "Thunderstorm", i: "storm", g: ["#3c3f63", "#1f2138"] };
+    if (code >= 96) return { t: "Thunderstorm, hail", i: "storm", g: ["#3c3f63", "#1f2138"] };
+    return { t: "--", i: "cloud", g: ["#5d7186", "#3a4858"] };
   }
+
+  /* Inline SVG so nothing is fetched and both themes stay legible. */
+  function icon(kind, size, color) {
+    var c = color || "currentColor", p;
+    var sun = '<circle cx="12" cy="12" r="4.4" fill="#f5b942"/>' +
+      '<g stroke="#f5b942" stroke-width="1.7" stroke-linecap="round">' +
+      '<path d="M12 2.6v2.4M12 19v2.4M2.6 12h2.4M19 12h2.4"/>' +
+      '<path d="M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7"/></g>';
+    var moon = '<path d="M20 14.5A8.2 8.2 0 0 1 9.5 4a8.3 8.3 0 1 0 10.5 10.5z" fill="#dfe6f2"/>';
+    var cloudPath = '<path d="M7.2 18.5h9.9a3.6 3.6 0 0 0 .4-7.2 5.4 5.4 0 0 0-10.3-1.2 3.7 3.7 0 0 0 0 8.4z" fill="#dbe3ec"/>';
+    switch (kind) {
+      case "sun": p = sun; break;
+      case "moon": p = moon; break;
+      case "partly": p = '<circle cx="8.4" cy="8.4" r="3.4" fill="#f5b942"/>' + cloudPath; break;
+      case "partlynight": p = '<path d="M11.6 9.4A5.3 5.3 0 0 1 7.2 3a5.4 5.4 0 1 0 6.6 6.6z" fill="#dfe6f2"/>' + cloudPath; break;
+      case "fog": p = cloudPath + '<g stroke="#b9c3cf" stroke-width="1.6" stroke-linecap="round">' +
+        '<path d="M5 21h6M13 21h6"/></g>'; break;
+      case "drizzle": p = cloudPath + '<g stroke="#5fa8e6" stroke-width="1.7" stroke-linecap="round">' +
+        '<path d="M9 20.4v1.4M13 20.4v1.4"/></g>'; break;
+      case "rain": p = cloudPath + '<g stroke="#4f9ee0" stroke-width="1.8" stroke-linecap="round">' +
+        '<path d="M8.6 20v2.2M12 20v2.2M15.4 20v2.2"/></g>'; break;
+      case "snow": p = cloudPath + '<g fill="#cfe3f5"><circle cx="9" cy="21.2" r="1"/>' +
+        '<circle cx="12.6" cy="21.2" r="1"/><circle cx="16.2" cy="21.2" r="1"/></g>'; break;
+      case "storm": p = cloudPath + '<path d="M12.6 19.4l-2.7 4.1h2.2l-.9 2.9 3.3-4.4h-2.2z" fill="#f5c542"/>'; break;
+      default: p = cloudPath;
+    }
+    return '<svg class="wx-ico" width="' + size + '" height="' + size +
+      '" viewBox="0 0 24 26" aria-hidden="true">' + p + "</svg>";
+  }
+
+  function liveFail(msg) {
+    document.getElementById("wxHero").innerHTML = '<div class="livestate">' + msg + "</div>";
+    document.getElementById("wxNear").innerHTML = "";
+    document.getElementById("wxRest").innerHTML = "";
+    document.getElementById("liveMeta").textContent = "";
+  }
+
   function loadLive() {
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" +
       TN.map(function (d) { return d[1]; }).join(",") + "&longitude=" +
       TN.map(function (d) { return d[2]; }).join(",") +
-      "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&timezone=Asia%2FKolkata";
+      "&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation," +
+      "weather_code,wind_speed_10m,is_day&timezone=Asia%2FKolkata";
+
     fetch(url).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
     }).then(function (res) {
-      var list = (Array.isArray(res) ? res : [res]).map(function (p, i) {
+      var arr = Array.isArray(res) ? res : [res];
+      var by = {};
+      arr.forEach(function (p, i) {
         var c = p.current || {};
-        return { name: TN[i][0], t: c.temperature_2m, rh: c.relative_humidity_2m,
-                 rain: c.precipitation, at: c.time };
-      }).filter(function (d) { return typeof d.t === "number"; });
-      if (!list.length) throw new Error("no readings returned");
-      var temps = list.map(function (d) { return d.t; });
-      var mean = temps.reduce(function (a, b) { return a + b; }, 0) / temps.length;
-      var sorted = list.slice().sort(function (a, b) { return b.t - a.t; });
-      var hot = sorted[0], cold = sorted[sorted.length - 1];
-      var wet = list.filter(function (d) { return d.rain > 0; });
-      document.getElementById("liveSummary").innerHTML =
-        '<div><div class="big" style="color:' + heatColor(mean) + '">' + mean.toFixed(1) +
-          ' &deg;C</div><div class="lab">state average</div></div>' +
-        '<div><div class="big" style="color:' + heatColor(hot.t) + '">' + hot.t.toFixed(1) +
-          ' &deg;C</div><div class="lab">hottest &middot; ' + hot.name + '</div></div>' +
-        '<div><div class="big" style="color:' + heatColor(cold.t) + '">' + cold.t.toFixed(1) +
-          ' &deg;C</div><div class="lab">coolest &middot; ' + cold.name + '</div></div>' +
-        '<div><div class="big">' + wet.length + '</div><div class="lab">districts with rain now</div></div>';
-      document.getElementById("liveGrid").innerHTML = sorted.map(function (d) {
-        return '<div class="lcard"><div class="d">' + d.name + "</div>" +
-          '<div class="t" style="color:' + heatColor(d.t) + '">' + d.t.toFixed(1) + " &deg;C</div>" +
-          '<div class="m' + (d.rain > 0 ? " wet" : "") + '">' + Math.round(d.rh) + "% RH" +
-          (d.rain > 0 ? " &middot; " + d.rain.toFixed(1) + " mm" : "") + "</div></div>";
+        if (typeof c.temperature_2m !== "number") return;
+        by[TN[i][0]] = {
+          name: TN[i][0], t: c.temperature_2m, feels: c.apparent_temperature,
+          rh: c.relative_humidity_2m, rain: c.precipitation, wind: c.wind_speed_10m,
+          code: c.weather_code, day: c.is_day, at: c.time
+        };
+      });
+      var names = Object.keys(by);
+      if (!names.length) throw new Error("no readings returned");
+
+      /* hero = the first featured district that reported */
+      var heroName = FEATURED.filter(function (n) { return by[n]; })[0] || names[0];
+      var h = by[heroName], hc = condition(h.code, h.day);
+      var hero = document.getElementById("wxHero");
+      hero.style.background = "linear-gradient(140deg," + hc.g[0] + "," + hc.g[1] + ")";
+      hero.innerHTML =
+        '<div><div class="place">' + h.name + "</div>" +
+        '<div class="cond">' + hc.t + "</div></div>" +
+        '<div class="mid">' + icon(hc.i, 62) +
+        '<div><div class="deg">' + Math.round(h.t) + "\u00b0</div>" +
+        '<div class="feels">Feels like ' + Math.round(h.feels) + "\u00b0C</div></div></div>" +
+        '<div class="wx-chips">' +
+        '<span class="wx-chip">Humidity <b>' + Math.round(h.rh) + "%</b></span>" +
+        '<span class="wx-chip">Wind <b>' + h.wind.toFixed(1) + "</b> km/h</span>" +
+        '<span class="wx-chip">Rain <b>' + h.rain.toFixed(1) + "</b> mm</span></div>";
+
+      /* the other featured districts */
+      document.getElementById("wxNear").innerHTML = FEATURED
+        .filter(function (n) { return n !== heroName && by[n]; })
+        .map(function (n) {
+          var d = by[n], c = condition(d.code, d.day);
+          return '<div class="wx-card">' + icon(c.i, 30) +
+            '<div style="min-width:0"><div class="nm">' + d.name + "</div>" +
+            '<div class="cd">' + c.t + " \u00b7 " + Math.round(d.rh) + "% RH</div></div>" +
+            '<div class="tp">' + Math.round(d.t) + "\u00b0</div></div>";
+        }).join("");
+
+      /* everything else, hottest first */
+      var rest = names.filter(function (n) { return FEATURED.indexOf(n) === -1; })
+        .map(function (n) { return by[n]; })
+        .sort(function (a, b) { return b.t - a.t; });
+      document.getElementById("wxRest").innerHTML = rest.map(function (d) {
+        var c = condition(d.code, d.day);
+        return '<div class="wx-mini">' + icon(c.i, 22) +
+          '<div class="n">' + d.name + "</div>" +
+          '<div class="t' + (d.rain > 0 ? " wx-rain" : "") + '">' + Math.round(d.t) + "\u00b0</div></div>";
       }).join("");
+
+      var temps = names.map(function (n) { return by[n].t; });
+      var mean = temps.reduce(function (a, b) { return a + b; }, 0) / temps.length;
+      var wet = names.filter(function (n) { return by[n].rain > 0; }).length;
       document.getElementById("liveMeta").textContent =
-        "Observed " + (list[0].at ? list[0].at.replace("T", " ") : "just now") +
-        " IST · Open-Meteo · refreshes every 10 minutes";
+        "State average " + mean.toFixed(1) + " \u00b0C \u00b7 " + wet +
+        " district" + (wet === 1 ? "" : "s") + " with rain \u00b7 observed " +
+        (h.at ? h.at.replace("T", " ") : "just now") +
+        " IST \u00b7 Open-Meteo \u00b7 refreshes every 10 minutes";
     }).catch(function (err) {
-      document.getElementById("liveGrid").innerHTML = "";
-      document.getElementById("liveSummary").innerHTML =
-        '<div class="livestate">Live conditions are unavailable in this view, which blocks ' +
-        'outside requests. Open the dashboard from the project folder and the live panel ' +
-        'works. (' + err.message + ")</div>";
-      document.getElementById("liveMeta").textContent = "";
+      liveFail("Live conditions are unavailable in this view, which blocks outside " +
+        "requests. Open the dashboard from the project folder and the live panel works. (" +
+        err.message + ")");
     });
   }
   loadLive();
