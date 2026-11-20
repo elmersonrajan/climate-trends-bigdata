@@ -353,15 +353,19 @@ a { color: var(--cool); }
   <section>
     <div class="sechead"><h2>Why Big Data tools</h2><span class="tag">Objective 8</span></div>
     <p class="secsub">
-      The archive holds tens of millions of hourly readings &mdash; far past what a
-      spreadsheet or a single pandas process handles comfortably. The pipeline stores it
-      distributed, aggregates it in parallel, and only the small monthly result reaches
-      this page.
+      The same job on every engine: read 24.1 million hourly readings, drop bad ones,
+      and compute each district-month's mean. Spark goes from 520&nbsp;s on one core to
+      125&nbsp;s on eight, so it parallelises 4.1&times; &mdash; but plain pandas still
+      beats it here, because this archive fits in one machine's memory and Spark's
+      per-row overhead dominates. MapReduce wins outright because combining inside the
+      mapper shrinks 24 million records to 33,024 before anything is shuffled. The
+      distributed stack pays off when the data outgrows a single machine, which is the
+      honest lesson of this measurement.
     </p>
     <div class="grid2">
       <div class="panel" id="benchPanel">
         <h3>Processing time by engine</h3>
-        <p class="note">Same job: load, clean and aggregate the full archive</p>
+        <p class="note">24.1M hourly rows &rarr; 33,024 district-months, on an 8-core laptop</p>
         <div class="chartbox short"><canvas id="cBench"></canvas></div>
       </div>
       <div class="panel">

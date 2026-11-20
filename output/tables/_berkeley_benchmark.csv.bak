@@ -1,5 +1,0 @@
-engine,seconds,result_rows
-"pandas (1 core, in memory)",33.07241819999763,693249.0
-Spark local[1] (1 core),74.95497120000073,693249.0
-Spark local[*] (8 cores),15.90487270000449,693249.0
-"MapReduce streaming, local (8 mappers)*",6.25939200000721,

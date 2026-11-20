@@ -1,0 +1,5 @@
+engine,seconds,result_rows
+"pandas (1 core, in memory)",94.46995150001021,33024
+Spark local[1] (1 core),520.2703250999912,33024
+Spark local[*] (8 cores),125.54772600001888,33024
+"MapReduce streaming, local (8 mappers)",59.528671900043264,33024
