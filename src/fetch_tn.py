@@ -19,7 +19,9 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
+from threading import Lock
 
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data_tn" / "raw"
@@ -32,9 +34,11 @@ CHUNK_YEARS = 10
 VARIABLES = ["temperature_2m", "relative_humidity_2m", "precipitation", "wind_speed_10m"]
 API = "https://archive-api.open-meteo.com/v1/archive"
 
-PAUSE = 4.0          # seconds between successful requests
-RETRIES = 6
-BACKOFF_429 = 180    # seconds to wait after a rate-limit response
+WORKERS = 2          # parallel downloads; more than this exhausts the hourly
+                     # quota in minutes and the job spends its time waiting
+PAUSE = 0.5          # seconds a worker waits after a successful request
+RETRIES = 12         # a long run crosses several hourly quota windows
+BACKOFF_429 = 300    # fallback only; the server normally tells us the wait
 
 # The 38 districts of Tamil Nadu, with their headquarters' coordinates.
 DISTRICTS = [
@@ -100,8 +104,15 @@ def fetch_chunk(district, y0, y1):
             return len(body)
         except urllib.error.HTTPError as e:
             if e.code == 429:
-                wait = BACKOFF_429 * attempt
-                print(f"      rate limited, waiting {wait}s", flush=True)
+                # Open-Meteo sends Retry-After with the exact seconds until the
+                # hourly quota resets; trust it rather than guessing.
+                try:
+                    wait = int(float(e.headers.get("Retry-After", "")))
+                except (TypeError, ValueError):
+                    wait = BACKOFF_429
+                wait = max(30, min(wait + 5, 3700))
+                print(f"      hourly quota spent, waiting {wait // 60}m {wait % 60}s "
+                      f"for reset", flush=True)
                 time.sleep(wait)
                 continue
             raise
@@ -156,13 +167,24 @@ def main():
           f"({len(DISTRICTS)} districts x {len(CHUNK_LIST)} decades)", flush=True)
 
     t0 = time.perf_counter()
-    for i, (district, y0, y1) in enumerate(todo, 1):
+    lock, done = Lock(), 0
+
+    def work(job):
+        nonlocal done
+        district, y0, y1 = job
         size = fetch_chunk(district, y0, y1)
-        rate = (time.perf_counter() - t0) / i
-        left = (len(todo) - i) * rate / 60
-        print(f"[{i:3d}/{len(todo)}] {district:<16} {y0}-{y1}  {size / 1e6:5.2f} MB  "
-              f"~{left:.0f} min left", flush=True)
         time.sleep(PAUSE)
+        with lock:
+            done += 1
+            rate = (time.perf_counter() - t0) / done
+            left = (len(todo) - done) * rate / 60
+            print(f"[{done:3d}/{len(todo)}] {district:<16} {y0}-{y1}  {size / 1e6:5.2f} MB  "
+                  f"~{left:.0f} min left", flush=True)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as pool:
+        futures = [pool.submit(work, j) for j in todo]
+        for f in as_completed(futures):
+            f.result()      # re-raise anything a worker gave up on
 
     combine()
     print(f"done in {(time.perf_counter() - t0) / 60:.1f} min")
