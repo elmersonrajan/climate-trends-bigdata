@@ -15,8 +15,7 @@ raw = (HERE / "data.json").read_text(encoding="utf-8")
 
 # Validate before embedding, so a broken export fails here and not in the browser.
 data = json.loads(raw)
-required = {"global", "countries", "cities", "heatmap", "bands", "seasons",
-            "benchmark", "records", "stats"}
+required = {"state", "districts", "seasonRain", "heatmap", "heat", "stats"}
 missing = required - set(data)
 if missing:
     raise SystemExit(f"data.json is missing: {sorted(missing)}")
@@ -29,4 +28,4 @@ if "__DATA__" not in template:
 out = HERE / "index.html"
 out.write_text(template.replace("__DATA__", safe), encoding="utf-8")
 print(f"wrote {out}  ({out.stat().st_size / 1024:.0f} KB, "
-      f"{len(data['cities'])} cities inlined)")
+      f"{len(data['districts'])} districts inlined)")

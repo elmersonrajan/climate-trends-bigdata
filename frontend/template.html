@@ -1,11 +1,11 @@
-<title>Climate Trends Explorer</title>
+<title>Tamil Nadu Climate Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 
 <style>
-/* Layout: scrolling dashboard — summary tiles, then one finding per band, detail last. */
+/* Layout: scrolling dashboard — live conditions first, then the archive behind them. */
 :root {
   --bg: #f6f8fa;
   --surface: #ffffff;
@@ -16,8 +16,7 @@
   --line: #dde1e6;
   --cool: #2563a8;
   --warm: #c2452d;
-  --warm-soft: #e8a08f;
-  --cool-soft: #9dc0e4;
+  --rain: #0f766e;
   --neutral-mid: #e9ecef;
   --sans: "IBM Plex Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -26,16 +25,14 @@
   :root:not([data-theme="light"]) {
     --bg: #0e1419; --surface: #161d24; --surface-2: #1d262e;
     --ink: #eef2f5; --ink-2: #a7b1ba; --ink-3: #6f7a85; --line: #27313a;
-    --cool: #5b9bd8; --warm: #e2694f; --warm-soft: #8a4335; --cool-soft: #2f5880;
-    --neutral-mid: #222b33;
+    --cool: #5b9bd8; --warm: #e2694f; --rain: #2dd4bf; --neutral-mid: #222b33;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --bg: #0e1419; --surface: #161d24; --surface-2: #1d262e;
   --ink: #eef2f5; --ink-2: #a7b1ba; --ink-3: #6f7a85; --line: #27313a;
-  --cool: #5b9bd8; --warm: #e2694f; --warm-soft: #8a4335; --cool-soft: #2f5880;
-  --neutral-mid: #222b33;
+  --cool: #5b9bd8; --warm: #e2694f; --rain: #2dd4bf; --neutral-mid: #222b33;
   color-scheme: dark;
 }
 
@@ -56,69 +53,54 @@ body::before {
 }
 h1, h2, h3 { margin: 0; text-wrap: balance; letter-spacing: -0.015em; }
 p { margin: 0; }
-.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
-/* ---- header ---- */
 header.top {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 9;
   background: var(--surface); border-bottom: 1px solid var(--line);
 }
-header.top .wrap {
-  padding-block: 12px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
-}
+header.top .wrap { padding-block: 12px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .brand { font-weight: 600; font-size: 15px; }
 .brand span { color: var(--ink-3); font-weight: 400; }
 .srcbadge {
   margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2);
-  background: var(--surface-2); border: 1px solid var(--line);
-  padding: 4px 9px; border-radius: 4px;
+  background: var(--surface-2); border: 1px solid var(--line); padding: 4px 9px; border-radius: 4px;
 }
 
-/* ---- hero ---- */
-.hero { padding-block: 40px 28px; }
+.hero { padding-block: 38px 26px; }
 .eyebrow {
   font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.09em;
   text-transform: uppercase; color: var(--warm); font-weight: 500;
 }
 .hero h1 { font-size: clamp(30px, 5.2vw, 46px); line-height: 1.08; margin-top: 10px; font-weight: 700; }
-.hero .lede { margin-top: 14px; max-width: 62ch; color: var(--ink-2); font-size: 16.5px; }
+.hero .lede { margin-top: 14px; max-width: 64ch; color: var(--ink-2); font-size: 16.5px; }
 
-.tiles {
-  margin-top: 30px; display: grid; gap: 14px;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-}
-.tile {
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 8px; padding: 16px 18px;
-}
-.tile .v { font-family: var(--mono); font-size: 29px; font-weight: 600; line-height: 1.1; }
+.tiles { margin-top: 28px; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(205px, 1fr)); }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
+.tile .v { font-family: var(--mono); font-size: 28px; font-weight: 600; line-height: 1.1; }
 .tile .v.warm { color: var(--warm); }
+.tile .v.rain { color: var(--rain); }
 .tile .k { margin-top: 6px; font-size: 13px; color: var(--ink-2); }
 .tile .sub { margin-top: 2px; font-size: 11.5px; color: var(--ink-3); }
 
-/* ---- sections ---- */
-section { padding-block: 34px; border-top: 1px solid var(--line); }
+section { padding-block: 32px; border-top: 1px solid var(--line); }
 .sechead { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
 .sechead h2 { font-size: 21px; font-weight: 600; }
 .sechead .tag {
   font-family: var(--mono); font-size: 11px; color: var(--ink-3);
   text-transform: uppercase; letter-spacing: 0.07em;
 }
-.secsub { color: var(--ink-2); font-size: 14.5px; max-width: 72ch; margin-bottom: 20px; }
+.secsub { color: var(--ink-2); font-size: 14.5px; max-width: 74ch; margin-bottom: 20px; }
 
 .grid2 { display: grid; gap: 22px; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
-.panel {
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 8px; padding: 18px; min-width: 0;
-}
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 18px; min-width: 0; }
 .panel h3 { font-size: 14.5px; font-weight: 600; }
 .panel .note { font-size: 12.5px; color: var(--ink-3); margin-top: 4px; }
 .chartbox { position: relative; margin-top: 14px; }
-.chartbox.tall { height: 310px; }
-.chartbox.mid { height: 260px; }
-.chartbox.short { height: 200px; }
+.chartbox.tall { height: 340px; }
+.chartbox.mid { height: 265px; }
+.chartbox.short { height: 205px; }
 
-/* ---- live panel ---- */
+/* live panel */
 .livesum { display: flex; gap: 22px; flex-wrap: wrap; align-items: baseline; margin-bottom: 14px; }
 .livesum .big { font-family: var(--mono); font-size: 25px; font-weight: 600; }
 .livesum .lab { font-size: 12.5px; color: var(--ink-2); }
@@ -135,60 +117,49 @@ section { padding-block: 34px; border-top: 1px solid var(--line); }
   @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
 }
 
-/* ---- heatmap ---- */
+/* recent + forecast */
+.pickrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.pickrow label { font-size: 12.5px; color: var(--ink-2); }
+.fcnote { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-top: 10px; }
+
+/* heatmap */
 .hm-scroll { overflow-x: auto; margin-top: 14px; }
 .hm { border-collapse: separate; border-spacing: 2px; font-family: var(--mono); font-size: 11px; }
 .hm th { color: var(--ink-3); font-weight: 500; padding: 2px 4px; white-space: nowrap; }
 .hm th.row { text-align: right; }
-.hm td { width: 34px; height: 21px; border-radius: 2px; }
-.hmlegend {
-  margin-top: 12px; display: flex; align-items: center; gap: 10px;
-  font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex-wrap: wrap;
-}
-.hmbar {
-  height: 10px; width: 170px; border-radius: 2px;
-  background: linear-gradient(90deg, #1b4f8a, #6da7ec, var(--neutral-mid), #e8927c, #a8301a);
-}
+.hm td { width: 40px; height: 21px; border-radius: 2px; }
+.hmlegend { margin-top: 12px; display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--ink-3); flex-wrap: wrap; }
+.hmbar { height: 10px; width: 170px; border-radius: 2px; background: linear-gradient(90deg, #1b4f8a, #6da7ec, var(--neutral-mid), #e8927c, #a8301a); }
 
-/* ---- city table ---- */
+/* district table */
 .tools { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
 input[type="search"], select {
   font-family: var(--sans); font-size: 14px; color: var(--ink);
-  background: var(--bg); border: 1px solid var(--line);
-  border-radius: 6px; padding: 8px 11px; min-width: 0;
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 8px 11px; min-width: 0;
 }
-input[type="search"] { flex: 1 1 220px; }
+input[type="search"] { flex: 1 1 200px; }
 .count { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-left: auto; }
-.tablebox { margin-top: 12px; overflow-x: auto; max-height: 420px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; }
+.tablebox { margin-top: 12px; overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; }
 table.data { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 table.data th {
-  position: sticky; top: 0; background: var(--surface-2); z-index: 1;
-  text-align: left; font-weight: 600; font-size: 12px; color: var(--ink-2);
-  padding: 9px 12px; border-bottom: 1px solid var(--line); white-space: nowrap;
+  position: sticky; top: 0; background: var(--surface-2); z-index: 1; text-align: left;
+  font-weight: 600; font-size: 12px; color: var(--ink-2); padding: 9px 12px;
+  border-bottom: 1px solid var(--line); white-space: nowrap;
 }
 table.data td { padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 table.data tr:last-child td { border-bottom: 0; }
 table.data td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
-.alias { color: var(--ink-3); font-size: 12px; }
-.empty { padding: 22px 14px; color: var(--ink-3); font-size: 13.5px; }
 .bar { display: inline-block; height: 7px; border-radius: 2px; background: var(--warm); vertical-align: middle; }
+.empty { padding: 20px 14px; color: var(--ink-3); font-size: 13.5px; }
 
-/* ---- pipeline ---- */
 .flow { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
-.step {
-  flex: 1 1 170px; background: var(--surface); border: 1px solid var(--line);
-  border-radius: 8px; padding: 14px 15px; min-width: 0;
-}
+.step { flex: 1 1 165px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 15px; min-width: 0; }
 .step .n { font-family: var(--mono); font-size: 11.5px; color: var(--warm); font-weight: 600; }
 .step .t { font-weight: 600; margin-top: 3px; font-size: 14.5px; }
 .step .d { font-size: 12.5px; color: var(--ink-2); margin-top: 5px; }
 
-/* ---- notes ---- */
 .notes { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); margin-top: 6px; }
-.note-card {
-  background: var(--surface); border: 1px solid var(--line);
-  border-radius: 8px; padding: 16px 18px;
-}
+.note-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px 18px; }
 .note-card h3 { font-size: 14px; font-weight: 600; }
 .note-card p { font-size: 13.5px; color: var(--ink-2); margin-top: 7px; }
 .note-card.caution { background: var(--surface-2); }
@@ -201,33 +172,34 @@ a { color: var(--cool); }
 
 <header class="top">
   <div class="wrap">
-    <div class="brand">Climate Trends Explorer <span>· Big Data Analytics Lab</span></div>
-    <div class="srcbadge">Berkeley Earth · 8,599,212 rows</div>
+    <div class="brand">Tamil Nadu Climate Explorer <span>· Big Data Analytics Lab</span></div>
+    <div class="srcbadge" id="rowBadge">ERA5 hourly</div>
   </div>
 </header>
 
 <main class="wrap">
 
   <div class="hero">
-    <div class="eyebrow">Environment domain · Hadoop · Hive · Spark</div>
-    <h1>270 years of temperature records, measured</h1>
+    <div class="eyebrow">Environment domain · HDFS · MapReduce · Hive · Spark</div>
+    <h1>Tamil Nadu's climate, hour by hour since 1940</h1>
     <p class="lede">
-      Every figure on this page was computed by the project pipeline from 8.6 million
-      monthly station records covering 1743&ndash;2013 &mdash; cleaned with Spark, aggregated
-      with MapReduce and Hive, then analysed for trends and anomalies.
+      Every figure here was computed by the project pipeline from hourly weather
+      readings for Tamil Nadu's district headquarters &mdash; cleaned with Spark,
+      aggregated with MapReduce and Hive into monthly series, then analysed for
+      warming trends, monsoon shifts and heat extremes.
     </p>
     <div class="tiles" id="tiles"></div>
   </div>
 
   <section id="live">
     <div class="sechead">
-      <h2>Tamil Nadu right now</h2>
-      <span class="tag"><span class="dot pulse"></span>Live &middot; all 38 districts</span>
+      <h2>Right now</h2>
+      <span class="tag"><span class="dot pulse"></span>Live · all 38 districts</span>
     </div>
     <p class="secsub">
       Current conditions at every district headquarters, read live from the Open-Meteo
       API in a single request. This is the <em>velocity</em> side of the project &mdash;
-      the archive below stops in 2013, but stations keep reporting every hour.
+      the archive below ends in 2025, but stations keep reporting every hour.
     </p>
     <div class="panel">
       <div class="livesum" id="liveSummary"></div>
@@ -236,21 +208,52 @@ a { color: var(--cool); }
     </div>
   </section>
 
-  <section>
-    <div class="sechead"><h2>The warming signal</h2><span class="tag">Global land</span></div>
+  <section id="recent">
+    <div class="sechead">
+      <h2>The last three months, and the fortnight ahead</h2>
+      <span class="tag"><span class="dot pulse"></span>Live &middot; 92 days + 16-day forecast</span>
+    </div>
     <p class="secsub">
-      Annual mean land temperature with its 10-year running mean, and each year measured
-      against the 1951&ndash;1980 normal. The shaded band is the measurement uncertainty,
-      which was wider than the warming itself before 1850.
+      Fetched fresh from the API every time this page loads, for all 38 districts at
+      once. Everything left of the dashed line was observed; everything right of it is
+      forecast.
+    </p>
+    <div class="panel">
+      <div class="pickrow">
+        <label for="rpick">Showing</label>
+        <select id="rpick" aria-label="Choose a district"></select>
+        <span class="count" id="rmeta"></span>
+      </div>
+      <div class="grid2" style="margin-top:14px">
+        <div style="min-width:0">
+          <h3>Daily temperature</h3>
+          <p class="note">Highs and lows, &deg;C</p>
+          <div class="chartbox mid"><canvas id="cRecentTemp"></canvas></div>
+        </div>
+        <div style="min-width:0">
+          <h3>Daily rainfall</h3>
+          <p class="note">Total per day, mm</p>
+          <div class="chartbox mid"><canvas id="cRecentRain"></canvas></div>
+        </div>
+      </div>
+      <p class="fcnote" id="rstate"></p>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>The warming signal</h2><span class="tag">Statewide</span></div>
+    <p class="secsub">
+      Tamil Nadu's annual mean temperature with its 10-year running mean, and each year
+      measured against the 1961&ndash;1990 normal that the WMO and IMD use.
     </p>
     <div class="grid2">
       <div class="panel">
-        <h3>Average land temperature</h3>
-        <p class="note">Annual mean, 10-year mean and 95% uncertainty band (&deg;C)</p>
+        <h3>Average temperature across Tamil Nadu</h3>
+        <p class="note">Annual mean and 10-year mean (&deg;C)</p>
         <div class="chartbox tall"><canvas id="cCurve"></canvas></div>
       </div>
       <div class="panel">
-        <h3>Departure from the 1951&ndash;1980 normal</h3>
+        <h3>Departure from the 1961&ndash;1990 normal</h3>
         <p class="note">Red years ran warmer than the baseline, blue years cooler</p>
         <div class="chartbox tall"><canvas id="cAnom"></canvas></div>
       </div>
@@ -258,21 +261,21 @@ a { color: var(--cool); }
   </section>
 
   <section>
-    <div class="sechead"><h2>Where it is warming fastest</h2><span class="tag">1900&ndash;2012</span></div>
+    <div class="sechead"><h2>District by district</h2><span class="tag" id="trendRange"></span></div>
     <p class="secsub">
-      Trends are least-squares slopes of each region's annual mean, expressed in degrees
-      per century, computed in Spark from the distributed aggregates.
+      Trends are least-squares slopes of each district's annual mean, in degrees per
+      century, computed in Spark from the distributed aggregates.
     </p>
     <div class="grid2">
       <div class="panel">
-        <h3>Fastest-warming countries</h3>
-        <p class="note">Top 15 of <span class="num" id="nCountries"></span> &mdash; dashed line is the median country</p>
-        <div class="chartbox tall"><canvas id="cCountry"></canvas></div>
+        <h3>Fastest-warming districts</h3>
+        <p class="note">Dashed line marks the median district</p>
+        <div class="chartbox tall"><canvas id="cDistrict"></canvas></div>
       </div>
       <div class="panel">
-        <h3>Warming by latitude band</h3>
-        <p class="note">Mean city trend per 15&deg; band; negative values are the southern hemisphere</p>
-        <div class="chartbox tall"><canvas id="cBands"></canvas></div>
+        <h3>Rainfall trend</h3>
+        <p class="note">Change in annual rainfall, mm per century &mdash; green gaining, red drying</p>
+        <div class="chartbox tall"><canvas id="cRain"></canvas></div>
       </div>
     </div>
   </section>
@@ -280,8 +283,8 @@ a { color: var(--cool); }
   <section>
     <div class="sechead"><h2>Which months changed</h2><span class="tag">Month &times; decade</span></div>
     <p class="secsub">
-      Each cell is that calendar month's average departure from its own 1951&ndash;1980 normal.
-      Reading left to right, the grid turns from blue to red across every month of the year.
+      Each cell is that calendar month's average departure from its own 1961&ndash;1990
+      normal, across all districts.
     </p>
     <div class="panel">
       <div class="hm-scroll"><table class="hm" id="heatmap"></table></div>
@@ -293,54 +296,56 @@ a { color: var(--cool); }
   </section>
 
   <section>
-    <div class="sechead"><h2>City explorer</h2><span class="tag">3,510 cities</span></div>
+    <div class="sechead"><h2>Monsoons and heat</h2><span class="tag">Seasons</span></div>
     <p class="secsub">
-      Every city with at least 90 complete years between 1900 and 2012. Search by city or
-      country, or sort to find the fastest-warming and the hottest places in the archive.
+      Tamil Nadu takes most of its rain from the northeast monsoon in October and
+      November, unlike most of India. Hot hours count every hour at or above 40&nbsp;&deg;C,
+      which only the hourly archive can measure.
+    </p>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Rainfall by season</h3>
+        <p class="note">Average seasonal rainfall per district (mm)</p>
+        <div class="chartbox mid"><canvas id="cSeason"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Hours at or above 40 &deg;C</h3>
+        <p class="note">Average per district, per year</p>
+        <div class="chartbox mid"><canvas id="cHeat"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sechead"><h2>District explorer</h2><span class="tag" id="distCount"></span></div>
+    <p class="secsub">
+      Warming, rainfall and mean temperature for every district in the archive.
     </p>
     <div class="panel">
       <div class="tools">
-        <input type="search" id="q" placeholder="Search a city or country — try Chennai, India, Kazakhstan" aria-label="Search cities">
-        <select id="sort" aria-label="Sort cities">
+        <input type="search" id="q" placeholder="Search a district — try Chennai, Nilgiris, Madurai" aria-label="Search districts">
+        <select id="sort" aria-label="Sort districts">
           <option value="slope">Sort: fastest warming</option>
           <option value="slopeAsc">Sort: slowest warming</option>
           <option value="temp">Sort: hottest</option>
-          <option value="tempAsc">Sort: coldest</option>
-          <option value="name">Sort: city name</option>
+          <option value="tempAsc">Sort: coolest</option>
+          <option value="rain">Sort: wettest</option>
+          <option value="name">Sort: name</option>
         </select>
         <span class="count" id="rowcount"></span>
       </div>
       <div class="tablebox">
         <table class="data">
           <thead><tr>
-            <th>City</th><th>Country</th>
+            <th>District</th>
             <th style="text-align:right">&deg;C / century</th>
             <th></th>
             <th style="text-align:right">Mean temp</th>
-            <th style="text-align:right">Latitude</th>
+            <th style="text-align:right">Annual rain</th>
+            <th style="text-align:right">Rain trend</th>
           </tr></thead>
-          <tbody id="cityRows"></tbody>
+          <tbody id="distRows"></tbody>
         </table>
-      </div>
-    </div>
-  </section>
-
-  <section>
-    <div class="sechead"><h2>Records and seasons</h2><span class="tag">Since 1850</span></div>
-    <p class="secsub">
-      When each country recorded its single hottest month, and which season is warming
-      quickest in each hemisphere.
-    </p>
-    <div class="grid2">
-      <div class="panel">
-        <h3>Decade of each country's hottest month</h3>
-        <p class="note"><span class="num" id="nRecent"></span> of 232 countries set their record in 1990 or later</p>
-        <div class="chartbox mid"><canvas id="cRecords"></canvas></div>
-      </div>
-      <div class="panel">
-        <h3>Warming by season</h3>
-        <p class="note">Mean city trend per season, &deg;C per century</p>
-        <div class="chartbox mid"><canvas id="cSeason"></canvas></div>
       </div>
     </div>
   </section>
@@ -348,25 +353,26 @@ a { color: var(--cool); }
   <section>
     <div class="sechead"><h2>Why Big Data tools</h2><span class="tag">Objective 8</span></div>
     <p class="secsub">
-      The same job on every engine: read 8.6 million rows, clean them, and compute each
-      city's yearly average. Spark on one core is slower than plain Python &mdash; the gain
-      comes from parallelism, which is the whole argument for the stack.
+      The archive holds tens of millions of hourly readings &mdash; far past what a
+      spreadsheet or a single pandas process handles comfortably. The pipeline stores it
+      distributed, aggregates it in parallel, and only the small monthly result reaches
+      this page.
     </p>
     <div class="grid2">
-      <div class="panel">
+      <div class="panel" id="benchPanel">
         <h3>Processing time by engine</h3>
-        <p class="note">Load, clean and aggregate 8.6M rows on an 8-core laptop</p>
+        <p class="note">Same job: load, clean and aggregate the full archive</p>
         <div class="chartbox short"><canvas id="cBench"></canvas></div>
       </div>
       <div class="panel">
         <h3>Pipeline</h3>
-        <p class="note">Five stages, from raw CSV to the figures on this page</p>
+        <p class="note">Five stages, from hourly CSV to the figures above</p>
         <div class="flow">
           <div class="step"><div class="n">01</div><div class="t">Store</div><div class="d">HDFS in a cluster; local disk here</div></div>
-          <div class="step"><div class="n">02</div><div class="t">Clean</div><div class="d">Spark drops nulls, derives year, month, season</div></div>
-          <div class="step"><div class="n">03</div><div class="t">Aggregate</div><div class="d">MapReduce jobs and HiveQL queries</div></div>
+          <div class="step"><div class="n">02</div><div class="t">Clean</div><div class="d">Spark drops bad rows, derives year, month, season</div></div>
+          <div class="step"><div class="n">03</div><div class="t">Aggregate</div><div class="d">Hourly to monthly with MapReduce and HiveQL</div></div>
           <div class="step"><div class="n">04</div><div class="t">Analyse</div><div class="d">Spark trends, anomalies, extremes</div></div>
-          <div class="step"><div class="n">05</div><div class="t">Visualise</div><div class="d">This dashboard and nine charts</div></div>
+          <div class="step"><div class="n">05</div><div class="t">Visualise</div><div class="d">This dashboard</div></div>
         </div>
       </div>
     </div>
@@ -376,36 +382,37 @@ a { color: var(--cool); }
     <div class="sechead"><h2>About the data</h2><span class="tag">Limitations</span></div>
     <p class="secsub">What the figures rest on, and what they cannot show.</p>
     <div class="notes">
-      <div class="note-card">
-        <h3>Cleaning</h3>
-        <p>364,130 rows (4.23%) had no temperature recorded and were deleted rather than
-          filled, so no measurement is invented. All 3,510 cities survive. Continent-level
-          rows and duplicate country series were removed so nothing is counted twice.</p>
-      </div>
-      <div class="note-card">
-        <h3>Only complete years count</h3>
-        <p>A year needs all 12 months to enter an annual mean. Without this rule 2013,
-          which stops in September and so has no winter, would appear to be the hottest
-          year on record.</p>
-      </div>
       <div class="note-card caution">
-        <h3>3,510 cities, 1,366 locations</h3>
-        <p>Berkeley Earth estimates temperature on a map grid, so neighbouring cities share
-          a grid point and an identical series. Saratov and Balakovo match for all 3,142
-          shared months. City rankings should be read with that in mind.</p>
+        <h3>Reanalysis, not raw station readings</h3>
+        <p>The archive is ERA5, a weather model constrained by observations, served by
+          Open-Meteo. It is standard in climate research and complete to the hour, but it
+          is not the same as a thermometer reading from an IMD station.</p>
+      </div>
+      <div class="note-card">
+        <h3>One point per district</h3>
+        <p>Each district is represented by its headquarters' coordinates, so a large
+          district with varied terrain is reduced to a single location. The Nilgiris reads
+          far cooler than the plains for exactly this reason.</p>
+      </div>
+      <div class="note-card">
+        <h3>Only complete months and years</h3>
+        <p>A month needs at least 672 hourly readings to count, and a year needs all
+          twelve months. Partial periods are excluded rather than averaged, so no
+          half-year can masquerade as a record.</p>
       </div>
       <div class="note-card caution">
         <h3>Local, not a cluster</h3>
-        <p>The MapReduce and Hive code is written in cluster-ready form, but it runs here in
-          Spark local mode across 8 cores because HDFS is not configured on this machine.</p>
+        <p>The MapReduce and Hive code is written in cluster-ready form, but it runs here
+          in Spark local mode across 8 cores because HDFS is not configured on this
+          machine.</p>
       </div>
     </div>
   </section>
 
   <footer>
-    Data: Berkeley Earth, <em>Climate Change: Earth Surface Temperature Data</em>, via Kaggle.
-    Figures computed by this project's Spark, MapReduce and Hive pipeline; this page reads
-    the exported result tables directly.
+    Data: Open-Meteo Historical Weather API (ERA5 reanalysis), CC-BY 4.0, and the
+    Open-Meteo forecast API for live conditions. Figures computed by this project's
+    Spark, MapReduce and Hive pipeline.
   </footer>
 </main>
 
@@ -417,43 +424,42 @@ a { color: var(--cool); }
   var D = JSON.parse(document.getElementById("payload").textContent);
   var S = D.stats;
 
-  function tok(name) {
-    return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  }
+  function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
   function fmt(n) { return n.toLocaleString("en-US"); }
 
-  /* ---------------- summary tiles ---------------- */
-  var tiles = [
-    { v: "+" + S.trend1900.toFixed(2), warm: true, k: "°C per century since 1900",
-      sub: "global land, R² 0.70" },
-    { v: "+" + S.trend1970.toFixed(2), warm: true, k: "°C per century since 1970",
-      sub: "warming has accelerated" },
-    { v: S.recordsSince1990 + "/" + S.recordsTotal, warm: false,
-      k: "countries with their hottest month since 1990",
-      sub: "85 of them in the 2000s alone" },
-    { v: fmt(S.rows), warm: false, k: "rows processed",
-      sub: S.cities.toLocaleString() + " cities · " + S.countries + " countries" }
-  ];
-  document.getElementById("tiles").innerHTML = tiles.map(function (t) {
-    return '<div class="tile"><div class="v' + (t.warm ? " warm" : "") + '">' + t.v +
-      '</div><div class="k">' + t.k + '</div><div class="sub">' + t.sub + "</div></div>";
+  /* ---------------- tiles ---------------- */
+  var warmed = S.warmedBy != null ? (S.warmedBy > 0 ? "+" : "") + S.warmedBy.toFixed(2) : "--";
+  document.getElementById("tiles").innerHTML = [
+    { v: (S.medianSlope > 0 ? "+" : "") + S.medianSlope.toFixed(2), cls: "warm",
+      k: "°C per century, median district", sub: S.firstYear + "–" + S.lastYear },
+    { v: (S.fastestVal > 0 ? "+" : "") + S.fastestVal.toFixed(2), cls: "warm",
+      k: "fastest-warming district", sub: S.fastest },
+    { v: warmed + " °C", cls: "warm",
+      k: "warmer since 1990 than before 1975", sub: "statewide annual mean" },
+    { v: fmt(S.hourlyRows), cls: "",
+      k: "hourly readings processed", sub: S.districts + " districts · " + fmt(S.monthlyRows) + " monthly rows" }
+  ].map(function (t) {
+    return '<div class="tile"><div class="v ' + t.cls + '">' + t.v + '</div>' +
+      '<div class="k">' + t.k + '</div><div class="sub">' + t.sub + "</div></div>";
   }).join("");
-  document.getElementById("nCountries").textContent = S.countries;
-  document.getElementById("nRecent").textContent = S.recordsSince1990;
+  document.getElementById("rowBadge").textContent =
+    "ERA5 hourly · " + fmt(S.hourlyRows) + " rows";
+  document.getElementById("trendRange").textContent = S.firstYear + "–" + S.lastYear;
+  document.getElementById("distCount").textContent = S.districts + " districts";
 
   /* ---------------- charts ---------------- */
   var charts = [];
-  function baseOpts(extra) {
+  function baseOpts() {
     var ink2 = tok("--ink-2"), line = tok("--line");
-    var o = {
+    return {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: "index", intersect: false },
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: tok("--surface"), titleColor: tok("--ink"),
-          bodyColor: tok("--ink-2"), borderColor: line, borderWidth: 1,
-          padding: 10, displayColors: true, boxWidth: 9, boxHeight: 9, usePointStyle: true
+          backgroundColor: tok("--surface"), titleColor: tok("--ink"), bodyColor: ink2,
+          borderColor: line, borderWidth: 1, padding: 10, usePointStyle: true,
+          boxWidth: 9, boxHeight: 9
         }
       },
       scales: {
@@ -463,219 +469,134 @@ a { color: var(--cool); }
              ticks: { color: ink2, font: { size: 11 }, padding: 6 } }
       }
     };
-    return Object.assign(o, extra || {});
+  }
+  function horizOpts() {
+    var o = baseOpts(), line = tok("--line"), ink2 = tok("--ink-2");
+    o.indexAxis = "y";
+    o.scales = {
+      x: { grid: { color: line, drawTicks: false }, border: { display: false },
+           ticks: { color: ink2, font: { size: 11 } } },
+      y: { grid: { display: false }, border: { color: line },
+           ticks: { color: ink2, font: { size: 11.5 } } }
+    };
+    return o;
   }
 
   function build() {
     charts.forEach(function (c) { c.destroy(); });
     charts = [];
-    var warm = tok("--warm"), cool = tok("--cool"), ink3 = tok("--ink-3"),
-        line = tok("--line"), coolSoft = tok("--cool-soft");
+    var warm = tok("--warm"), cool = tok("--cool"), rain = tok("--rain"),
+        ink3 = tok("--ink-3"), line = tok("--line");
 
-    /* warming curve with uncertainty band */
-    var g = D.global;
-    var upper = g.avg.map(function (v, i) { return v == null ? null : +(v + g.unc[i]).toFixed(2); });
-    var lower = g.avg.map(function (v, i) { return v == null ? null : +(v - g.unc[i]).toFixed(2); });
+    /* statewide curve */
+    var st = D.state;
+    var o1 = baseOpts();
+    o1.plugins.legend = { display: true, position: "top", align: "start",
+      labels: { color: tok("--ink-2"), boxWidth: 10, boxHeight: 2, font: { size: 11.5 } } };
     charts.push(new Chart(document.getElementById("cCurve"), {
       type: "line",
-      data: {
-        labels: g.year,
-        datasets: [
-          { label: "Uncertainty (upper)", data: upper, borderWidth: 0, pointRadius: 0,
-            fill: "+1", backgroundColor: coolSoft + "55", tooltip: { enabled: false } },
-          { label: "Uncertainty (lower)", data: lower, borderWidth: 0, pointRadius: 0,
-            tooltip: { enabled: false } },
-          { label: "Annual mean", data: g.avg, borderColor: cool, borderWidth: 1,
-            pointRadius: 0, tension: 0.1 },
-          { label: "10-year mean", data: g.roll, borderColor: warm, borderWidth: 2.4,
-            pointRadius: 0, tension: 0.25 }
-        ]
-      },
-      options: baseOpts({
-        plugins: {
-          legend: {
-            display: true, position: "top", align: "start",
-            labels: {
-              color: tok("--ink-2"), boxWidth: 10, boxHeight: 2, font: { size: 11.5 },
-              filter: function (i) { return i.text.indexOf("Uncertainty") !== 0; }
-            }
-          },
-          tooltip: baseOpts().plugins.tooltip
-        },
-        scales: {
-          x: baseOpts().scales.x,
-          y: Object.assign({}, baseOpts().scales.y, { title: { display: true, text: "°C", color: ink3, font: { size: 11 } } })
-        }
-      })
+      data: { labels: st.year, datasets: [
+        { label: "Annual mean", data: st.avg, borderColor: cool, borderWidth: 1, pointRadius: 0, tension: 0.1 },
+        { label: "10-year mean", data: st.roll, borderColor: warm, borderWidth: 2.4, pointRadius: 0, tension: 0.25 }
+      ] },
+      options: o1
     }));
 
-    /* anomaly bars */
-    var from = g.year.findIndex(function (y) { return y >= 1850; });
-    var ay = g.year.slice(from), av = g.anom.slice(from);
+    /* anomaly */
     charts.push(new Chart(document.getElementById("cAnom"), {
       type: "bar",
-      data: {
-        labels: ay,
-        datasets: [{
-          label: "Anomaly", data: av,
-          backgroundColor: av.map(function (v) { return v >= 0 ? warm : cool; }),
-          borderWidth: 0, barPercentage: 1, categoryPercentage: 0.92
-        }]
-      },
-      options: baseOpts({
-        scales: {
-          x: baseOpts().scales.x,
-          y: Object.assign({}, baseOpts().scales.y, {
-            title: { display: true, text: "°C vs 1951–1980", color: ink3, font: { size: 11 } }
-          })
-        }
-      })
+      data: { labels: st.year, datasets: [{
+        label: "Anomaly", data: st.anom,
+        backgroundColor: st.anom.map(function (v) { return v >= 0 ? warm : cool; }),
+        borderWidth: 0, barPercentage: 1, categoryPercentage: 0.92 }] },
+      options: baseOpts()
     }));
 
-    /* country ranking */
-    var top = D.countries.slice(0, 15);
-    charts.push(new Chart(document.getElementById("cCountry"), {
+    /* district warming */
+    var byWarm = D.districts.slice().sort(function (a, b) { return b.s - a.s; }).slice(0, 16);
+    charts.push(new Chart(document.getElementById("cDistrict"), {
       type: "bar",
-      data: {
-        labels: top.map(function (c) { return c.n; }),
-        datasets: [{ label: "°C / century", data: top.map(function (c) { return c.s; }),
-                     backgroundColor: warm, borderWidth: 0, borderRadius: 3 }]
-      },
-      options: baseOpts({
-        indexAxis: "y",
-        layout: { padding: { top: 16 } },
-        plugins: {
-          legend: { display: false },
-          tooltip: baseOpts().plugins.tooltip
-        },
-        scales: {
-          x: { grid: { color: line, drawTicks: false }, border: { display: false },
-               ticks: { color: tok("--ink-2"), font: { size: 11 } } },
-          y: { grid: { display: false }, border: { color: line },
-               ticks: { color: tok("--ink-2"), font: { size: 11.5 } } }
-        }
-      }),
+      data: { labels: byWarm.map(function (d) { return d.n; }),
+              datasets: [{ label: "°C / century", data: byWarm.map(function (d) { return d.s; }),
+                           backgroundColor: warm, borderWidth: 0, borderRadius: 3 }] },
+      options: (function () { var o = horizOpts(); o.layout = { padding: { top: 16 } }; return o; })(),
       plugins: [{
         id: "median",
         afterDatasetsDraw: function (c) {
-          var x = c.scales.x.getPixelForValue(S.medianCountry);
-          var ct = c.ctx;
+          var x = c.scales.x.getPixelForValue(S.medianSlope), ct = c.ctx;
           ct.save();
           ct.setLineDash([4, 4]); ct.strokeStyle = ink3; ct.lineWidth = 1;
           ct.beginPath(); ct.moveTo(x, c.chartArea.top); ct.lineTo(x, c.chartArea.bottom); ct.stroke();
-          ct.setLineDash([]);
-          ct.fillStyle = ink3; ct.font = "11px " + tok("--mono");
-          ct.textAlign = "center";
-          ct.fillText("median +" + S.medianCountry, x, c.chartArea.top - 5);
+          ct.setLineDash([]); ct.fillStyle = ink3; ct.textAlign = "center";
+          ct.font = "11px " + tok("--mono");
+          ct.fillText("median " + S.medianSlope.toFixed(2), x, c.chartArea.top - 5);
           ct.restore();
         }
       }]
     }));
 
-    /* latitude bands */
-    charts.push(new Chart(document.getElementById("cBands"), {
+    /* rainfall trend — extremes at both ends */
+    var byRain = D.districts.filter(function (d) { return d.rs != null; })
+      .sort(function (a, b) { return b.rs - a.rs; });
+    var pick = byRain.slice(0, 8).concat(byRain.slice(-8));
+    charts.push(new Chart(document.getElementById("cRain"), {
       type: "bar",
-      data: {
-        labels: D.bands.map(function (b) { return b.b + "° to " + (b.b + 15) + "°"; }),
-        datasets: [{ label: "°C / century", data: D.bands.map(function (b) { return b.s; }),
-                     backgroundColor: cool, borderWidth: 0, borderRadius: 3 }]
-      },
-      options: baseOpts({
-        indexAxis: "y",
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            backgroundColor: tok("--surface"), titleColor: tok("--ink"), bodyColor: tok("--ink-2"),
-            borderColor: line, borderWidth: 1, padding: 10,
-            callbacks: {
-              afterLabel: function (c) { return D.bands[c.dataIndex].n + " cities"; }
-            }
-          }
-        },
-        scales: {
-          x: { grid: { color: line, drawTicks: false }, border: { display: false },
-               ticks: { color: tok("--ink-2"), font: { size: 11 } } },
-          y: { grid: { display: false }, border: { color: line },
-               ticks: { color: tok("--ink-2"), font: { size: 11.5 } } }
-        }
-      })
+      data: { labels: pick.map(function (d) { return d.n; }),
+              datasets: [{ label: "mm / century", data: pick.map(function (d) { return d.rs; }),
+                backgroundColor: pick.map(function (d) { return d.rs >= 0 ? rain : warm; }),
+                borderWidth: 0, borderRadius: 3 }] },
+      options: horizOpts()
     }));
 
-    /* records per decade */
-    var decs = [], counts = [];
-    for (var d = 1850; d <= 2010; d += 10) {
-      var hit = D.records.filter(function (r) { return r.d === d; })[0];
-      decs.push(d === 2010 ? "2010–13" : d + "s");
-      counts.push(hit ? hit.n : 0);
-    }
-    charts.push(new Chart(document.getElementById("cRecords"), {
-      type: "bar",
-      data: { labels: decs, datasets: [{ label: "countries", data: counts,
-              backgroundColor: warm, borderWidth: 0, borderRadius: 3 }] },
-      options: baseOpts({
-        scales: {
-          x: Object.assign({}, baseOpts().scales.x, { ticks: { color: tok("--ink-2"), font: { size: 10.5 }, maxRotation: 60, minRotation: 45 } }),
-          y: baseOpts().scales.y
-        }
-      })
-    }));
-
-    /* seasons, grouped by hemisphere */
-    var order = ["Winter", "Spring", "Summer", "Autumn"];
-    function seasonVals(h) {
-      return order.map(function (s) {
-        var m = D.seasons.filter(function (x) { return x.h === h && x.s === s; })[0];
-        return m ? m.v : null;
-      });
-    }
+    /* seasonal rainfall */
     charts.push(new Chart(document.getElementById("cSeason"), {
       type: "bar",
-      data: {
-        labels: order,
-        datasets: [
-          { label: "Northern", data: seasonVals("Northern"), backgroundColor: warm, borderWidth: 0, borderRadius: 3 },
-          { label: "Southern", data: seasonVals("Southern"), backgroundColor: cool, borderWidth: 0, borderRadius: 3 }
-        ]
-      },
-      options: baseOpts({
-        plugins: {
-          legend: { display: true, position: "top", align: "start",
-                    labels: { color: tok("--ink-2"), boxWidth: 10, boxHeight: 10, font: { size: 11.5 }, usePointStyle: true, pointStyle: "rectRounded" } },
-          tooltip: baseOpts().plugins.tooltip
-        }
-      })
+      data: { labels: D.seasonRain.map(function (s) { return s.s; }),
+              datasets: [{ label: "mm", data: D.seasonRain.map(function (s) { return s.v; }),
+                backgroundColor: D.seasonRain.map(function (s) {
+                  return /monsoon/i.test(s.s) ? rain : cool; }),
+                borderWidth: 0, borderRadius: 3 }] },
+      options: (function () {
+        var o = baseOpts();
+        o.scales.x.ticks = { color: tok("--ink-2"), font: { size: 10.5 }, maxRotation: 25, minRotation: 0 };
+        return o;
+      })()
+    }));
+
+    /* hot hours */
+    charts.push(new Chart(document.getElementById("cHeat"), {
+      type: "bar",
+      data: { labels: D.heat.year,
+              datasets: [{ label: "hours ≥ 40 °C", data: D.heat.hours,
+                backgroundColor: warm, borderWidth: 0, barPercentage: 1, categoryPercentage: 0.9 }] },
+      options: baseOpts()
     }));
 
     /* benchmark */
-    var bl = D.benchmark.map(function (b) { return b.e.replace(/\s*\(.*?\)/, "").replace("*", ""); });
-    charts.push(new Chart(document.getElementById("cBench"), {
-      type: "bar",
-      data: {
-        labels: bl,
-        datasets: [{ label: "seconds", data: D.benchmark.map(function (b) { return b.s; }),
-          backgroundColor: D.benchmark.map(function (b) { return /pandas/.test(b.e) ? ink3 : cool; }),
-          borderWidth: 0, borderRadius: 3 }]
-      },
-      options: baseOpts({
-        indexAxis: "y",
-        scales: {
-          x: { grid: { color: line, drawTicks: false }, border: { display: false },
-               ticks: { color: tok("--ink-2"), font: { size: 11 },
-                        callback: function (v) { return v + "s"; } } },
-          y: { grid: { display: false }, border: { color: line },
-               ticks: { color: tok("--ink-2"), font: { size: 11 } } }
-        }
-      })
-    }));
+    if (D.benchmark && D.benchmark.length) {
+      charts.push(new Chart(document.getElementById("cBench"), {
+        type: "bar",
+        data: { labels: D.benchmark.map(function (b) { return b.e.replace(/\s*\(.*?\)/, "").replace("*", ""); }),
+          datasets: [{ label: "seconds", data: D.benchmark.map(function (b) { return b.s; }),
+            backgroundColor: D.benchmark.map(function (b) { return /pandas/.test(b.e) ? ink3 : cool; }),
+            borderWidth: 0, borderRadius: 3 }] },
+        options: (function () {
+          var o = horizOpts();
+          o.scales.x.ticks.callback = function (v) { return v + "s"; };
+          return o;
+        })()
+      }));
+    } else {
+      document.getElementById("benchPanel").hidden = true;
+    }
   }
 
   /* ---------------- heatmap ---------------- */
   function diverge(v, max) {
     if (v == null) return "var(--neutral-mid)";
     var t = Math.max(-1, Math.min(1, v / max));
-    var stops = t >= 0
-      ? [[233, 236, 239], [232, 146, 124], [168, 48, 26]]
-      : [[233, 236, 239], [109, 167, 236], [27, 79, 138]];
+    var stops = t >= 0 ? [[233,236,239],[232,146,124],[168,48,26]]
+                       : [[233,236,239],[109,167,236],[27,79,138]];
     var a = Math.abs(t), i = a < 0.5 ? 0 : 1, f = a < 0.5 ? a / 0.5 : (a - 0.5) / 0.5;
     var c0 = stops[i], c1 = stops[i + 1];
     return "rgb(" + c0.map(function (c, k) { return Math.round(c + (c1[k] - c) * f); }).join(",") + ")";
@@ -683,13 +604,13 @@ a { color: var(--cool); }
   (function heatmap() {
     var H = D.heatmap, months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
     var max = 0;
-    H.values.forEach(function (row) { row.forEach(function (v) { if (v != null) max = Math.max(max, Math.abs(v)); }); });
+    H.values.forEach(function (r) { r.forEach(function (v) { if (v != null) max = Math.max(max, Math.abs(v)); }); });
     var html = "<thead><tr><th></th>" + H.decades.map(function (d) {
-      return "<th>" + (d === 2010 ? "2010s" : String(d).slice(2) + "s") + "</th>";
-    }).join("") + "</tr></thead><tbody>";
+      return "<th>" + d + "s</th>"; }).join("") + "</tr></thead><tbody>";
     H.values.forEach(function (row, m) {
       html += '<tr><th class="row">' + months[m] + "</th>" + row.map(function (v, i) {
-        var t = v == null ? "no data" : (v > 0 ? "+" : "") + v.toFixed(2) + " °C · " + months[m] + " " + H.decades[i] + "s";
+        var t = v == null ? "no data"
+          : (v > 0 ? "+" : "") + v.toFixed(2) + " °C · " + months[m] + " " + H.decades[i] + "s";
         return '<td style="background:' + diverge(v, max) + '" title="' + t + '"></td>';
       }).join("") + "</tr>";
     });
@@ -697,52 +618,40 @@ a { color: var(--cool); }
     document.getElementById("hmrange").textContent = "±" + max.toFixed(2) + " °C";
   })();
 
-  /* ---------------- city table ---------------- */
-  var cities = D.cities, maxSlope = Math.max.apply(null, cities.map(function (c) { return c[2]; }));
-  /* The archive stores the colonial names, so let the modern ones find them too. */
-  var ALIAS = { Madras: "Chennai", Bombay: "Mumbai", Calcutta: "Kolkata",
-                Bangalore: "Bengaluru", Pondicherry: "Puducherry" };
-  var hay = cities.map(function (c) {
-    return (c[0] + " " + c[1] + " " + (ALIAS[c[0]] || "")).toLowerCase();
-  });
+  /* ---------------- district table ---------------- */
+  var ds = D.districts, maxSlope = Math.max.apply(null, ds.map(function (d) { return d.s; }));
   var q = document.getElementById("q"), sortSel = document.getElementById("sort");
-  var rowsEl = document.getElementById("cityRows"), countEl = document.getElementById("rowcount");
-  var LIMIT = 150;
+  var rowsEl = document.getElementById("distRows"), countEl = document.getElementById("rowcount");
 
   function render() {
     var term = q.value.trim().toLowerCase();
-    var list = term
-      ? cities.filter(function (c, i) { return hay[i].indexOf(term) > -1; })
-      : cities.slice();
-    var mode = sortSel.value;
-    if (mode === "slope") list.sort(function (a, b) { return b[2] - a[2]; });
-    else if (mode === "slopeAsc") list.sort(function (a, b) { return a[2] - b[2]; });
-    else if (mode === "temp") list.sort(function (a, b) { return b[3] - a[3]; });
-    else if (mode === "tempAsc") list.sort(function (a, b) { return a[3] - b[3]; });
-    else list.sort(function (a, b) { return a[0].localeCompare(b[0]); });
+    var list = term ? ds.filter(function (d) { return d.n.toLowerCase().indexOf(term) > -1; }) : ds.slice();
+    var m = sortSel.value;
+    if (m === "slope") list.sort(function (a, b) { return b.s - a.s; });
+    else if (m === "slopeAsc") list.sort(function (a, b) { return a.s - b.s; });
+    else if (m === "temp") list.sort(function (a, b) { return b.t - a.t; });
+    else if (m === "tempAsc") list.sort(function (a, b) { return a.t - b.t; });
+    else if (m === "rain") list.sort(function (a, b) { return (b.rain || 0) - (a.rain || 0); });
+    else list.sort(function (a, b) { return a.n.localeCompare(b.n); });
 
-    var shown = list.slice(0, LIMIT);
-    rowsEl.innerHTML = shown.map(function (c) {
-      var w = Math.max(2, Math.round((c[2] / maxSlope) * 70));
-      var alias = ALIAS[c[0]] ? ' <span class="alias">now ' + ALIAS[c[0]] + "</span>" : "";
-      return "<tr><td>" + c[0] + alias + "</td><td>" + c[1] + "</td>"
-        + '<td class="n">' + (c[2] > 0 ? "+" : "") + c[2].toFixed(2) + "</td>" +
+    rowsEl.innerHTML = list.map(function (d) {
+      var w = Math.max(2, Math.round((d.s / maxSlope) * 70));
+      var rs = d.rs == null ? "&ndash;" : (d.rs > 0 ? "+" : "") + Math.round(d.rs);
+      return "<tr><td>" + d.n + "</td>" +
+        '<td class="n">' + (d.s > 0 ? "+" : "") + d.s.toFixed(2) + "</td>" +
         '<td><span class="bar" style="width:' + w + 'px"></span></td>' +
-        '<td class="n">' + c[3].toFixed(1) + " °C</td>" +
-        '<td class="n">' + c[4].toFixed(2) + "</td></tr>";
+        '<td class="n">' + d.t.toFixed(1) + " °C</td>" +
+        '<td class="n">' + (d.rain == null ? "&ndash;" : Math.round(d.rain) + " mm") + "</td>" +
+        '<td class="n">' + rs + "</td></tr>";
     }).join("") ||
-      '<tr><td colspan="6" class="empty">No city matches &ldquo;' + q.value.trim() +
-      '&rdquo;. The archive uses historic names for a few cities &mdash; Madras, Bombay, Calcutta, Bangalore, Pondicherry.</td></tr>';
-    countEl.textContent = list.length === cities.length
-      ? "showing " + shown.length + " of " + cities.length.toLocaleString()
-      : list.length.toLocaleString() + " match" + (list.length === 1 ? "" : "es") +
-        (list.length > LIMIT ? " · showing " + LIMIT : "");
+      '<tr><td colspan="6" class="empty">No district matches &ldquo;' + q.value.trim() + "&rdquo;.</td></tr>";
+    countEl.textContent = list.length + " of " + ds.length;
   }
   q.addEventListener("input", render);
   sortSel.addEventListener("change", render);
   render();
 
-  /* ---------------- live Tamil Nadu conditions ---------------- */
+  /* ---------------- live conditions ---------------- */
   var TN = [
     ["Ariyalur",11.14,79.08],["Chengalpattu",12.69,79.98],["Chennai",13.08,80.27],
     ["Coimbatore",11.02,76.96],["Cuddalore",11.75,79.77],["Dharmapuri",12.13,78.16],
@@ -758,26 +667,16 @@ a { color: var(--cool); }
     ["Tiruvannamalai",12.23,79.07],["Tiruvarur",10.77,79.64],["Vellore",12.92,79.13],
     ["Viluppuram",11.94,79.49],["Virudhunagar",9.57,77.96]
   ];
-
   function heatColor(t) {
-    /* 22 C reads cool, 40 C reads hot - the same hues as the anomaly charts. */
     var f = Math.max(0, Math.min(1, (t - 22) / 18));
     var c0 = [37, 99, 168], c1 = [194, 69, 45];
     return "rgb(" + c0.map(function (c, i) { return Math.round(c + (c1[i] - c) * f); }).join(",") + ")";
   }
-
-  function liveState(msg) {
-    document.getElementById("liveGrid").innerHTML = "";
-    document.getElementById("liveSummary").innerHTML = '<div class="livestate">' + msg + "</div>";
-  }
-
   function loadLive() {
     var url = "https://api.open-meteo.com/v1/forecast?latitude=" +
       TN.map(function (d) { return d[1]; }).join(",") + "&longitude=" +
       TN.map(function (d) { return d[2]; }).join(",") +
-      "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m" +
-      "&timezone=Asia%2FKolkata";
-
+      "&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m&timezone=Asia%2FKolkata";
     fetch(url).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
@@ -785,16 +684,14 @@ a { color: var(--cool); }
       var list = (Array.isArray(res) ? res : [res]).map(function (p, i) {
         var c = p.current || {};
         return { name: TN[i][0], t: c.temperature_2m, rh: c.relative_humidity_2m,
-                 rain: c.precipitation, wind: c.wind_speed_10m, at: c.time };
+                 rain: c.precipitation, at: c.time };
       }).filter(function (d) { return typeof d.t === "number"; });
       if (!list.length) throw new Error("no readings returned");
-
       var temps = list.map(function (d) { return d.t; });
       var mean = temps.reduce(function (a, b) { return a + b; }, 0) / temps.length;
       var sorted = list.slice().sort(function (a, b) { return b.t - a.t; });
       var hot = sorted[0], cold = sorted[sorted.length - 1];
       var wet = list.filter(function (d) { return d.rain > 0; });
-
       document.getElementById("liveSummary").innerHTML =
         '<div><div class="big" style="color:' + heatColor(mean) + '">' + mean.toFixed(1) +
           ' &deg;C</div><div class="lab">state average</div></div>' +
@@ -803,30 +700,169 @@ a { color: var(--cool); }
         '<div><div class="big" style="color:' + heatColor(cold.t) + '">' + cold.t.toFixed(1) +
           ' &deg;C</div><div class="lab">coolest &middot; ' + cold.name + '</div></div>' +
         '<div><div class="big">' + wet.length + '</div><div class="lab">districts with rain now</div></div>';
-
       document.getElementById("liveGrid").innerHTML = sorted.map(function (d) {
         return '<div class="lcard"><div class="d">' + d.name + "</div>" +
           '<div class="t" style="color:' + heatColor(d.t) + '">' + d.t.toFixed(1) + " &deg;C</div>" +
           '<div class="m' + (d.rain > 0 ? " wet" : "") + '">' + Math.round(d.rh) + "% RH" +
           (d.rain > 0 ? " &middot; " + d.rain.toFixed(1) + " mm" : "") + "</div></div>";
       }).join("");
-
-      var at = list[0].at ? list[0].at.replace("T", " ") : "just now";
       document.getElementById("liveMeta").textContent =
-        "Observed " + at + " IST \u00b7 Open-Meteo \u00b7 refreshes every 10 minutes";
+        "Observed " + (list[0].at ? list[0].at.replace("T", " ") : "just now") +
+        " IST · Open-Meteo · refreshes every 10 minutes";
     }).catch(function (err) {
-      liveState("Live conditions are unavailable in this view, which blocks outside requests. " +
-        "Open the dashboard from the project folder and the live panel works. (" + err.message + ")");
+      document.getElementById("liveGrid").innerHTML = "";
+      document.getElementById("liveSummary").innerHTML =
+        '<div class="livestate">Live conditions are unavailable in this view, which blocks ' +
+        'outside requests. Open the dashboard from the project folder and the live panel ' +
+        'works. (' + err.message + ")</div>";
       document.getElementById("liveMeta").textContent = "";
     });
   }
   loadLive();
   setInterval(loadLive, 600000);
 
+  /* ---------------- recent days + forecast (live) ---------------- */
+  var recentData = null, recentCharts = [];
+
+  function buildRecent() {
+    recentCharts.forEach(function (c) { c.destroy(); });
+    recentCharts = [];
+    if (!recentData) return;
+
+    var pick = document.getElementById("rpick").value;
+    var days = recentData.days, idx = recentData.index;
+    var hi, lo, rain;
+    if (pick === "__all") {
+      function avg(field, d) {
+        var vals = recentData.series.map(function (s) { return s[field][d]; })
+          .filter(function (v) { return typeof v === "number"; });
+        return vals.length ? vals.reduce(function (a, b) { return a + b; }, 0) / vals.length : null;
+      }
+      hi = days.map(function (_, d) { return avg("hi", d); });
+      lo = days.map(function (_, d) { return avg("lo", d); });
+      rain = days.map(function (_, d) { return avg("rain", d); });
+    } else {
+      var s0 = recentData.series[idx[pick]];
+      hi = s0.hi; lo = s0.lo; rain = s0.rain;
+    }
+
+    var warm = tok("--warm"), cool = tok("--cool"), rainCol = tok("--rain"), ink3 = tok("--ink-3");
+    var cut = recentData.todayIndex;
+
+    /* dashed line marking where observation ends and forecast begins */
+    var divider = {
+      id: "divider",
+      afterDatasetsDraw: function (c) {
+        if (cut < 0) return;
+        var x = c.scales.x.getPixelForValue(c.data.labels[cut]), ct = c.ctx;
+        ct.save();
+        ct.setLineDash([4, 4]); ct.strokeStyle = ink3; ct.lineWidth = 1;
+        ct.beginPath(); ct.moveTo(x, c.chartArea.top); ct.lineTo(x, c.chartArea.bottom); ct.stroke();
+        ct.setLineDash([]); ct.fillStyle = ink3; ct.font = "10px " + tok("--mono");
+        ct.textAlign = "left";
+        ct.fillText("forecast", x + 4, c.chartArea.top + 10);
+        ct.restore();
+      }
+    };
+
+    function dayOpts() {
+      var o = baseOpts();
+      o.layout = { padding: { top: 12 } };
+      o.scales.x.ticks = {
+        color: tok("--ink-2"), font: { size: 10 }, maxRotation: 0, autoSkip: true,
+        autoSkipPadding: 22,
+        callback: function (v, i) {
+          var d = days[i];
+          return d && d.slice(8) === "01" ? d.slice(5, 7) + "/" + d.slice(2, 4) : "";
+        }
+      };
+      return o;
+    }
+
+    var o1 = dayOpts();
+    o1.plugins.legend = { display: true, position: "top", align: "start",
+      labels: { color: tok("--ink-2"), boxWidth: 10, boxHeight: 2, font: { size: 11.5 } } };
+    recentCharts.push(new Chart(document.getElementById("cRecentTemp"), {
+      type: "line",
+      data: { labels: days, datasets: [
+        { label: "Daily high", data: hi, borderColor: warm, borderWidth: 2, pointRadius: 0, tension: 0.25 },
+        { label: "Daily low", data: lo, borderColor: cool, borderWidth: 2, pointRadius: 0, tension: 0.25 }
+      ] },
+      options: o1, plugins: [divider]
+    }));
+
+    recentCharts.push(new Chart(document.getElementById("cRecentRain"), {
+      type: "bar",
+      data: { labels: days, datasets: [{ label: "Rain (mm)", data: rain,
+        backgroundColor: rainCol, borderWidth: 0, barPercentage: 1, categoryPercentage: 0.9 }] },
+      options: dayOpts(), plugins: [divider]
+    }));
+
+    var past = rain.slice(0, cut < 0 ? rain.length : cut)
+      .filter(function (v) { return typeof v === "number"; });
+    var ahead = cut < 0 ? [] : rain.slice(cut).filter(function (v) { return typeof v === "number"; });
+    var sum = function (a) { return a.reduce(function (x, y) { return x + y; }, 0); };
+    document.getElementById("rstate").textContent =
+      "Rain in the last " + past.length + " days: " + sum(past).toFixed(0) +
+      " mm \u00b7 forecast for the next " + ahead.length + " days: " + sum(ahead).toFixed(0) + " mm";
+  }
+
+  function loadRecent() {
+    var url = "https://api.open-meteo.com/v1/forecast?latitude=" +
+      TN.map(function (d) { return d[1]; }).join(",") + "&longitude=" +
+      TN.map(function (d) { return d[2]; }).join(",") +
+      "&daily=temperature_2m_max,temperature_2m_min,precipitation_sum" +
+      "&past_days=92&forecast_days=16&timezone=Asia%2FKolkata";
+
+    fetch(url).then(function (r) {
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (res) {
+      var arr = Array.isArray(res) ? res : [res];
+      var first = arr[0] && arr[0].daily;
+      if (!first) throw new Error("no daily data");
+      /* past_days reaches past the forecast model's retention, so the oldest
+         days come back empty. Drop them rather than charting blank space. */
+      var start = 0;
+      while (start < first.time.length &&
+             arr.every(function (p) { return p.daily.temperature_2m_max[start] == null; })) {
+        start++;
+      }
+      var days = first.time.slice(start);
+      var today = new Date().toISOString().slice(0, 10);
+      recentData = {
+        days: days,
+        todayIndex: days.indexOf(today),
+        index: {},
+        series: arr.map(function (p) {
+          return { hi: p.daily.temperature_2m_max.slice(start),
+                   lo: p.daily.temperature_2m_min.slice(start),
+                   rain: p.daily.precipitation_sum.slice(start) };
+        })
+      };
+      TN.forEach(function (d, i) { recentData.index[d[0]] = i; });
+
+      var sel = document.getElementById("rpick");
+      sel.innerHTML = '<option value="__all">All 38 districts (average)</option>' +
+        TN.map(function (d) { return '<option value="' + d[0] + '">' + d[0] + "</option>"; }).join("");
+      sel.addEventListener("change", buildRecent);
+      document.getElementById("rmeta").textContent =
+        days[0] + " \u2192 " + days[days.length - 1];
+      buildRecent();
+    }).catch(function (err) {
+      document.getElementById("rstate").textContent =
+        "Recent days are unavailable in this view, which blocks outside requests. " +
+        "Open the dashboard from the project folder. (" + err.message + ")";
+    });
+  }
+  loadRecent();
+
   /* ---------------- theme-aware redraw ---------------- */
   build();
+  function redrawAll() { build(); buildRecent(); }
   var mq = window.matchMedia("(prefers-color-scheme: dark)");
-  if (mq.addEventListener) mq.addEventListener("change", build);
-  new MutationObserver(build).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  if (mq.addEventListener) mq.addEventListener("change", redrawAll);
+  new MutationObserver(redrawAll).observe(document.documentElement,
+    { attributes: true, attributeFilter: ["data-theme"] });
 })();
 </script>

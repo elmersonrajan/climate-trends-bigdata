@@ -9,7 +9,7 @@ Monthly layer: 38 districts x 12 months x 86 years (~39 k rows)
 from pyspark.sql import functions as F
 from pyspark.sql.types import DoubleType, StringType, StructField, StructType, TimestampType
 
-from common import TABLES, get_spark, save_table
+from common import TABLES, csv_paths, get_spark, save_table
 from fetch_tn import DISTRICTS, RAW
 
 # Open-Meteo's CSV has 3 metadata lines before the real header, so the columns
@@ -20,8 +20,8 @@ HOURLY_SCHEMA = StructType([
     StructField("humidity", DoubleType()),
     StructField("precip", DoubleType()),
     StructField("wind", DoubleType()),
-    StructField("pressure", DoubleType()),
 ])
+NUMERIC = ["temp", "humidity", "precip", "wind"]
 
 TEMP_MIN, TEMP_MAX = -20.0, 60.0          # plausible range for Tamil Nadu
 BASELINE = (1961, 1990)                   # WMO standard climate normal
@@ -36,7 +36,7 @@ def load_hourly(spark, report=None):
           .option("header", "false")
           .option("comment", "l")        # skips the 'latitude,...' metadata lines
           .schema(HOURLY_SCHEMA)
-          .csv(str(RAW / "*.csv"))
+          .csv(csv_paths(RAW))
           .withColumn("district", F.regexp_extract(F.input_file_name(), r"([^/\\]+)\.csv$", 1)))
 
     steps = [("raw hourly rows", df)]
@@ -44,6 +44,13 @@ def load_hourly(spark, report=None):
     # The embedded header row ("time,temperature_2m (°C),...") parses to nulls.
     df = df.filter(F.col("time").rlike(r"^\d{4}-\d{2}-\d{2}T"))
     steps.append(("after removing header lines", df))
+
+    # The archive writes gaps as the literal NaN, which parses to a float NaN
+    # rather than null. Left alone, one NaN hour turns a whole month's rainfall
+    # sum into NaN, so convert them to real nulls that the aggregates skip.
+    for c in NUMERIC:
+        df = df.withColumn(c, F.when(F.isnan(F.col(c)), None).otherwise(F.col(c)))
+    steps.append(("after converting NaN to null", df))
 
     df = df.dropna(subset=["temp"])
     steps.append(("after dropping null temperature", df))

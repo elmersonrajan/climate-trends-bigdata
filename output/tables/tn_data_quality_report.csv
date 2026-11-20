@@ -1,0 +1,7 @@
+dataset,step,rows
+Tamil Nadu hourly,raw hourly rows,24124480
+Tamil Nadu hourly,after removing header lines,24124416
+Tamil Nadu hourly,after converting NaN to null,24124416
+Tamil Nadu hourly,after dropping null temperature,24124256
+Tamil Nadu hourly,after range check,24124256
+Tamil Nadu hourly,after removing duplicates,24124256
