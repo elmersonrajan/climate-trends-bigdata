@@ -115,6 +115,52 @@ def main():
     if data["stats"]["recentMean"] and data["stats"]["earlyMean"]:
         data["stats"]["warmedBy"] = r(data["stats"]["recentMean"] - data["stats"]["earlyMean"])
 
+    # --- daily climatology: what each calendar day is normally like -------
+    clim_path = TABLES / "tn_daily_climatology.csv"
+    if clim_path.exists():
+        c = pd.read_csv(clim_path)
+        c["doy"] = (pd.to_datetime(
+            dict(year=2001, month=c.month, day=c.day)).dt.dayofyear) - 1
+        clim = {}
+        for name, grp in c.groupby("district"):
+            grp = grp.sort_values("doy")
+            clim[name] = {
+                "d": grp.doy.astype(int).tolist(),
+                "hi": [r(v, 1) for v in grp.avg_high],
+                "lo": [r(v, 1) for v in grp.avg_low],
+                "rc": [int(v) for v in grp.rain_chance_pct],
+                "rr": [r(v, 1) for v in grp.avg_rain_mm],
+                "rhi": [r(v, 1) for v in grp.record_high],
+                "rlo": [r(v, 1) for v in grp.record_low],
+            }
+        data["clim"] = clim
+        data["climYears"] = int(c.years.max())
+
+    # --- SARIMA forecast of the statewide monthly series -------------------
+    fc_path = TABLES / "tn_sarima_forecast.csv"
+    if fc_path.exists():
+        f = pd.read_csv(fc_path)
+        mt = pd.read_csv(TABLES / "tn_sarima_metrics.csv").set_index("series")
+        out = {}
+        for series, grp in f.groupby("series"):
+            grp = grp.sort_values("month")
+            lower = [r(v, 1) for v in grp.lower95]
+            if series == "rain":
+                # A Gaussian model puts the lower bound below zero, which is
+                # physically impossible for rainfall; clip it and say so.
+                lower = [max(0.0, v) for v in lower]
+            out[series] = {
+                "month": grp.month.tolist(),
+                "mean": [r(v, 1) for v in grp.forecast],
+                "lo": lower,
+                "hi": [r(v, 1) for v in grp.upper95],
+                "order": str(mt.loc[series, "order"]),
+                "rmse": r(mt.loc[series, "holdout_rmse"], 2),
+                "mae": r(mt.loc[series, "holdout_mae"], 2),
+                "clipped": series == "rain",
+            }
+        data["sarima"] = out
+
     path = OUT / "data.json"
     path.write_text(json.dumps(data, separators=(",", ":")), encoding="utf-8")
     print(f"wrote {path}  ({path.stat().st_size / 1024:.0f} KB)")

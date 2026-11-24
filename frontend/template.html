@@ -178,6 +178,28 @@ section { padding-block: 32px; border-top: 1px solid var(--line); }
 .pickrow label { font-size: 12.5px; color: var(--ink-2); }
 .fcnote { font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin-top: 10px; }
 
+/* date lookup */
+.lk-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.lk-row label { font-size: 12.5px; color: var(--ink-2); }
+input[type="date"] {
+  font-family: var(--sans); font-size: 14px; color: var(--ink);
+  background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px;
+}
+.lk-out { margin-top: 16px; }
+.lk-kind {
+  display: inline-block; font-family: var(--mono); font-size: 10.5px;
+  letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px;
+  border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2);
+}
+.lk-kind.fc { border-color: var(--warm); color: var(--warm); }
+.lk-kind.nm { border-color: var(--cool); color: var(--cool); }
+.lk-kind.past { border-color: var(--ink-3); color: var(--ink-3); }
+.lk-figs { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); margin-top: 12px; }
+.lk-fig { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; }
+.lk-fig .v { font-family: var(--mono); font-size: 23px; font-weight: 600; }
+.lk-fig .k { font-size: 11.5px; color: var(--ink-2); margin-top: 3px; }
+.lk-note { font-size: 12.5px; color: var(--ink-3); margin-top: 12px; line-height: 1.5; }
+
 /* heatmap */
 .hm-scroll { overflow-x: auto; margin-top: 14px; }
 .hm { border-collapse: separate; border-spacing: 2px; font-family: var(--mono); font-size: 11px; }
@@ -300,6 +322,53 @@ a { color: var(--cool); }
         </div>
       </div>
       <p class="fcnote" id="rstate"></p>
+    </div>
+  </section>
+
+  <section id="lookup">
+    <div class="sechead">
+      <h2>Look up a date and a place</h2>
+      <span class="tag">Forecast or 86-year normal</span>
+    </div>
+    <p class="secsub">
+      Within the next 16 days this gives a real forecast. Beyond that it gives the
+      long-run normal for that calendar day, because no method predicts a specific
+      day further out than about a fortnight &mdash; anything claiming otherwise is
+      showing you an average.
+    </p>
+    <div class="panel">
+      <div class="lk-row">
+        <label for="lkDate">Date</label>
+        <input type="date" id="lkDate">
+        <label for="lkDist">District</label>
+        <select id="lkDist" aria-label="Choose a district"></select>
+      </div>
+      <div class="lk-out" id="lkOut"></div>
+    </div>
+  </section>
+
+  <section id="sarima">
+    <div class="sechead">
+      <h2>Two years ahead, statistically</h2>
+      <span class="tag">Seasonal ARIMA</span>
+    </div>
+    <p class="secsub">
+      A seasonal ARIMA fitted to the statewide monthly series, projected 24 months
+      with 95% intervals &mdash; the method Radhika et al. (2022) applied to Indian
+      climate data. Temperature and rainfall behave very differently under it, and
+      the difference is the point.
+    </p>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Monthly mean temperature</h3>
+        <p class="note" id="fcTempNote"></p>
+        <div class="chartbox mid"><canvas id="cFcTemp"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Monthly rainfall</h3>
+        <p class="note" id="fcRainNote"></p>
+        <div class="chartbox mid"><canvas id="cFcRain"></canvas></div>
+      </div>
     </div>
   </section>
 
@@ -640,6 +709,36 @@ a { color: var(--cool); }
       options: baseOpts()
     }));
 
+    /* SARIMA forecasts */
+    if (D.sarima) {
+      [["temp", "cFcTemp", "fcTempNote", "°C"],
+       ["rain", "cFcRain", "fcRainNote", "mm"]].forEach(function (spec) {
+        var key = spec[0], f = D.sarima[key];
+        if (!f) return;
+        var col = key === "temp" ? warm : rain;
+        document.getElementById(spec[2]).textContent =
+          "SARIMA" + f.order + " · holdout RMSE " + f.rmse + " " + spec[3] +
+          (f.clipped ? " · lower bound clipped at zero" : "");
+        var o = baseOpts();
+        o.plugins.legend = { display: true, position: "top", align: "start",
+          labels: { color: tok("--ink-2"), boxWidth: 10, boxHeight: 2, font: { size: 11 },
+                    filter: function (i) { return i.text.indexOf("95%") !== 0; } } };
+        o.scales.x.ticks = { color: tok("--ink-2"), font: { size: 10 }, maxRotation: 0,
+                             autoSkip: true, autoSkipPadding: 20 };
+        charts.push(new Chart(document.getElementById(spec[1]), {
+          type: "line",
+          data: { labels: f.month, datasets: [
+            { label: "95% upper", data: f.hi, borderWidth: 0, pointRadius: 0,
+              fill: "+1", backgroundColor: col + "33" },
+            { label: "95% lower", data: f.lo, borderWidth: 0, pointRadius: 0 },
+            { label: "Forecast", data: f.mean, borderColor: col, borderWidth: 2.2,
+              pointRadius: 0, tension: 0.3 }
+          ] },
+          options: o
+        }));
+      });
+    }
+
     /* benchmark */
     if (D.benchmark && D.benchmark.length) {
       charts.push(new Chart(document.getElementById("cBench"), {
@@ -658,6 +757,104 @@ a { color: var(--cool); }
       document.getElementById("benchPanel").hidden = true;
     }
   }
+
+  /* ---------------- date + district lookup ---------------- */
+  var FORECAST_DAYS = 16;
+
+  function dayOfYearIndex(d) {
+    /* Index into the climatology, which is built on a non-leap calendar. */
+    var ref = new Date(Date.UTC(2001, d.getUTCMonth(), Math.min(d.getUTCDate(), 28)));
+    var exact = new Date(Date.UTC(2001, d.getUTCMonth(), d.getUTCDate()));
+    var use = isNaN(exact) ? ref : exact;
+    return Math.floor((use - Date.UTC(2001, 0, 1)) / 86400000);
+  }
+
+  function fig(v, k) {
+    return '<div class="lk-fig"><div class="v">' + v + '</div><div class="k">' + k + "</div></div>";
+  }
+
+  function renderLookup() {
+    var out = document.getElementById("lkOut");
+    var dateStr = document.getElementById("lkDate").value;
+    var dist = document.getElementById("lkDist").value;
+    if (!dateStr || !dist) { out.innerHTML = ""; return; }
+
+    var target = new Date(dateStr + "T00:00:00Z");
+    var today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00Z");
+    var daysOut = Math.round((target - today) / 86400000);
+
+    /* inside the forecast window, and the live series is loaded */
+    if (daysOut >= 0 && daysOut <= FORECAST_DAYS && recentData) {
+      var i = recentData.days.indexOf(dateStr);
+      var si = recentData.index[dist];
+      if (i > -1 && si !== undefined) {
+        var s0 = recentData.series[si];
+        if (typeof s0.hi[i] === "number") {
+          out.innerHTML = '<span class="lk-kind fc">Forecast</span>' +
+            '<div class="lk-figs">' +
+            fig(Math.round(s0.hi[i]) + "\u00b0", "high") +
+            fig(Math.round(s0.lo[i]) + "\u00b0", "low") +
+            fig((s0.rain[i] == null ? "--" : s0.rain[i].toFixed(1)) + " mm", "rain") +
+            "</div>" +
+            '<p class="lk-note">A real forecast from the weather model, ' + daysOut +
+            " day" + (daysOut === 1 ? "" : "s") + " ahead.</p>";
+          return;
+        }
+      }
+    }
+
+    /* observed, inside the 70-day window the page already holds */
+    if (daysOut < 0 && recentData) {
+      var j = recentData.days.indexOf(dateStr);
+      var sj = recentData.index[dist];
+      if (j > -1 && sj !== undefined && typeof recentData.series[sj].hi[j] === "number") {
+        var s1 = recentData.series[sj];
+        out.innerHTML = '<span class="lk-kind past">Observed</span>' +
+          '<div class="lk-figs">' +
+          fig(Math.round(s1.hi[j]) + "\u00b0", "high") +
+          fig(Math.round(s1.lo[j]) + "\u00b0", "low") +
+          fig((s1.rain[j] == null ? "--" : s1.rain[j].toFixed(1)) + " mm", "rain") +
+          "</div>" +
+          '<p class="lk-note">What actually happened, ' + Math.abs(daysOut) +
+          " days ago.</p>";
+        return;
+      }
+    }
+
+    /* otherwise the long-run normal from the archive */
+    var c = D.clim && D.clim[dist];
+    if (!c) { out.innerHTML = '<p class="lk-note">No archive for that district.</p>'; return; }
+    var idx = c.d.indexOf(dayOfYearIndex(target));
+    if (idx < 0) { out.innerHTML = '<p class="lk-note">No normal for that day.</p>'; return; }
+
+    var when = target.toLocaleDateString("en-GB", { day: "numeric", month: "long", timeZone: "UTC" });
+    out.innerHTML = '<span class="lk-kind nm">Typical for this date</span>' +
+      '<div class="lk-figs">' +
+      fig(c.hi[idx].toFixed(1) + "\u00b0", "average high") +
+      fig(c.lo[idx].toFixed(1) + "\u00b0", "average low") +
+      fig(c.rc[idx] + "%", "chance of a wet day") +
+      fig(c.rr[idx].toFixed(1) + " mm", "typical rain") +
+      fig(c.rhi[idx].toFixed(1) + "\u00b0", "record high") +
+      fig(c.rlo[idx].toFixed(1) + "\u00b0", "record low") +
+      "</div>" +
+      '<p class="lk-note">Not a forecast. This is what ' + dist + " has normally done on " +
+      when + " across " + (D.climYears || 86) + " years of readings. Beyond about a " +
+      "fortnight the atmosphere's current state no longer determines a particular " +
+      "day's weather, so the normal is the honest answer.</p>";
+  }
+
+  (function initLookup() {
+    var sel = document.getElementById("lkDist");
+    var names = Object.keys(D.clim || {}).sort();
+    sel.innerHTML = names.map(function (n) {
+      return '<option value="' + n + '"' + (n === "Tirunelveli" ? " selected" : "") + ">" + n + "</option>";
+    }).join("");
+    var d = document.getElementById("lkDate");
+    d.value = new Date().toISOString().slice(0, 10);
+    d.addEventListener("change", renderLookup);
+    sel.addEventListener("change", renderLookup);
+    renderLookup();
+  })();
 
   /* ---------------- heatmap ---------------- */
   function diverge(v, max) {
@@ -1045,6 +1242,7 @@ a { color: var(--cool); }
       sel.innerHTML = '<option value="__all">All 38 districts (average)</option>' +
         TN.map(function (d) { return '<option value="' + d[0] + '">' + d[0] + "</option>"; }).join("");
       sel.addEventListener("change", buildRecent);
+      renderLookup();          /* the forecast window is available now */
       document.getElementById("rmeta").textContent =
         days[0] + " \u2192 " + days[days.length - 1];
       buildRecent();
