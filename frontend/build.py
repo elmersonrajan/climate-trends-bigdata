@@ -23,6 +23,12 @@ if missing:
 # </script> inside JSON would close the tag early.
 safe = raw.replace("</", "<\\/")
 
+# A snapshot of the station observations travels with the page so it works from
+# the filesystem; the deployed copy refreshes itself from stations.json.
+stations_path = HERE / "stations.json"
+stations_raw = stations_path.read_text(encoding="utf-8") if stations_path.exists() else "null"
+template = template.replace("__STATIONS__", stations_raw.replace("</", "<\/"))
+
 if "__DATA__" not in template:
     raise SystemExit("template.html has no __DATA__ placeholder")
 out = HERE / "index.html"

@@ -1,3 +1,4 @@
+<meta charset="utf-8">
 <title>Tamil Nadu Climate Explorer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -155,6 +156,23 @@ section { padding-block: 32px; border-top: 1px solid var(--line); }
   @keyframes pulse { 0%, 100% { opacity: 1 } 50% { opacity: 0.35 } }
 }
 
+.wx-obs {
+  margin-top: 12px; padding-top: 11px; border-top: 1px solid rgba(255,255,255,.22);
+  font-size: 12px; display: flex; gap: 7px; align-items: baseline; flex-wrap: wrap;
+}
+.wx-obs b { font-family: var(--mono); font-size: 14px; font-weight: 600; }
+.wx-obs .lbl { opacity: .8; }
+.stn-wrap { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.stn-head { font-size: 12.5px; color: var(--ink-2); margin-bottom: 9px; }
+.stn-row { display: grid; gap: 7px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.stn {
+  border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px;
+  background: var(--bg); display: flex; align-items: baseline; gap: 8px; min-width: 0;
+}
+.stn .n { font-size: 11.5px; color: var(--ink-2); min-width: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stn .t { font-family: var(--mono); font-size: 14px; font-weight: 600; margin-left: auto; }
+
 /* recent + forecast */
 .pickrow { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
 .pickrow label { font-size: 12.5px; color: var(--ink-2); }
@@ -245,6 +263,10 @@ a { color: var(--cool); }
         <div class="wx-near" id="wxNear"></div>
       </div>
       <div class="wx-rest" id="wxRest"></div>
+      <div class="stn-wrap" id="stnWrap" hidden>
+        <div class="stn-head" id="stnHead"></div>
+        <div class="stn-row" id="stnRow"></div>
+      </div>
       <p class="note" id="liveMeta">Loading live conditions&hellip;</p>
     </div>
   </section>
@@ -462,6 +484,7 @@ a { color: var(--cool); }
 </main>
 
 <script type="application/json" id="payload">__DATA__</script>
+<script type="application/json" id="stationsSeed">__STATIONS__</script>
 
 <script>
 (function () {
@@ -767,6 +790,36 @@ a { color: var(--cool); }
       '" viewBox="0 0 24 26" aria-hidden="true">' + p + "</svg>";
   }
 
+  /* Real thermometer readings from airport stations, for comparison with the
+     modelled grid values. Seeded at build time so the page works offline, then
+     refreshed from this origin where the scheduled job has updated it. */
+  var STN = (function () {
+    try { return JSON.parse(document.getElementById("stationsSeed").textContent); }
+    catch (e) { return null; }
+  })();
+
+  function renderStations() {
+    var wrap = document.getElementById("stnWrap");
+    if (!STN || !STN.stations || !STN.stations.length) { wrap.hidden = true; return; }
+    wrap.hidden = false;
+    var when = STN.fetched ? STN.fetched.replace("T", " ").replace("+00:00", "") + " UTC" : "";
+    document.getElementById("stnHead").innerHTML =
+      "<strong>Observed at weather stations</strong> \u2014 actual thermometer readings from " +
+      STN.stations.length + " airports, for comparison with the modelled values above. " +
+      "Consumer apps blend these in, which is why their figures can sit a degree or two " +
+      "higher on a clear afternoon. Last fetched " + when + ".";
+    document.getElementById("stnRow").innerHTML = STN.stations
+      .slice().sort(function (a, b) { return b.temp - a.temp; })
+      .map(function (st) {
+        return '<div class="stn"><div class="n">' + st.name + "</div>" +
+          '<div class="t">' + Math.round(st.temp) + "\u00b0</div></div>";
+      }).join("");
+  }
+
+  function observedFor(district) {
+    return STN && STN.nearest ? STN.nearest[district] : null;
+  }
+
   function liveFail(msg) {
     document.getElementById("wxHero").innerHTML = '<div class="livestate">' + msg + "</div>";
     document.getElementById("wxNear").innerHTML = "";
@@ -813,7 +866,14 @@ a { color: var(--cool); }
         '<div class="wx-chips">' +
         '<span class="wx-chip">Humidity <b>' + Math.round(h.rh) + "%</b></span>" +
         '<span class="wx-chip">Wind <b>' + h.wind.toFixed(1) + "</b> km/h</span>" +
-        '<span class="wx-chip">Rain <b>' + h.rain.toFixed(1) + "</b> mm</span></div>";
+        '<span class="wx-chip">Rain <b>' + h.rain.toFixed(1) + "</b> mm</span></div>" +
+        (function () {
+          var o = observedFor(h.name);
+          if (!o) return "";
+          return '<div class="wx-obs"><span class="lbl">Observed at ' + o.name +
+            " station, " + o.km + " km away:</span> <b>" + Math.round(o.temp) +
+            "°C</b> <span class='lbl'>(this card shows the modelled value)</span></div>";
+        })();
 
       /* the other featured districts */
       document.getElementById("wxNear").innerHTML = FEATURED
@@ -851,6 +911,12 @@ a { color: var(--cool); }
         err.message + ")");
     });
   }
+  renderStations();
+  fetch("stations.json", { cache: "no-store" })
+    .then(function (r) { return r.ok ? r.json() : null; })
+    .then(function (j) { if (j && j.stations) { STN = j; renderStations(); loadLive(); } })
+    .catch(function () { /* keep the inlined snapshot */ });
+
   loadLive();
   setInterval(loadLive, 600000);
 

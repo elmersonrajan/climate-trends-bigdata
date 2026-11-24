@@ -1,0 +1,48 @@
+name: Refresh station observations
+
+# aviationweather.gov sends no CORS header, so the dashboard cannot call it from
+# the browser. This job fetches the METAR readings on a schedule and commits the
+# result, which the page then reads from its own origin.
+
+on:
+  schedule:
+    # Every three hours. A private repo spends Actions minutes on each run and
+    # each run triggers a Pages deploy, so this is a deliberate compromise
+    # between freshness and quota; the page timestamps what it is showing.
+    - cron: "15 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stations
+  cancel-in-progress: true
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch station observations
+        run: python src/fetch_stations.py
+
+      - name: Inline the snapshot into the page
+        run: python frontend/build.py
+
+      - name: Commit when the readings changed
+        run: |
+          if git diff --quiet -- frontend/stations.json frontend/index.html; then
+            echo "no change in station readings"
+            exit 0
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add frontend/stations.json frontend/index.html
+          git commit -m "Refresh station observations"
+          git push
