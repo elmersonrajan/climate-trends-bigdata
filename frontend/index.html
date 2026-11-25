@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tamil Nadu Climate Explorer</title>
 <meta name="description" content="Warming trends, monsoon shifts and live conditions for all 38 Tamil Nadu districts, computed from 28.6 million hourly readings with Spark, MapReduce and Hive.">
+<meta name="author" content="Elmerson R">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
@@ -337,7 +338,8 @@ table.data td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; 
 .note-card p { font-size: 13.5px; color: var(--ink-2); margin-top: 7px; }
 .note-card.caution { background: var(--surface-2); }
 
-footer { padding-block: 26px 40px; color: var(--ink-3); font-size: 12.5px; border-top: 1px solid var(--line); }
+footer { margin-top: 22px; padding-block: 18px 40px; color: var(--ink-3); font-size: 12.5px; border-top: 1px solid var(--line); }
+footer .by { color: var(--ink-2); font-weight: 500; margin-bottom: 5px; }
 a { color: var(--cool); }
 :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -351,7 +353,7 @@ a { color: var(--cool); }
   <div class="mark" aria-hidden="true">TN</div>
   <div class="titles">
     <b>Tamil Nadu Climate Explorer</b>
-    <span>Big Data Analytics Lab &middot; M.E. CSE</span>
+    <span>Elmerson R &middot; Big Data Analytics Lab</span>
   </div>
   <div class="tb-right">
     <span class="pill" id="tbLive"><span class="dot pulse"></span>Connecting&hellip;</span>
@@ -713,9 +715,12 @@ a { color: var(--cool); }
     </section>
 
     <footer>
-      Data: Open-Meteo Historical Weather API (ERA5 reanalysis), CC-BY 4.0, the Open-Meteo
-      forecast API for live conditions, and aviationweather.gov METAR for station readings.
-      Every figure computed by this project's Spark, MapReduce and Hive pipeline.
+      <p class="by">Elmerson R &mdash; Big Data Analytics and Management Laboratory, M.E. CSE</p>
+      <p>
+        Data: Open-Meteo Historical Weather API (ERA5 reanalysis), CC-BY 4.0, the Open-Meteo
+        forecast API for live conditions, and aviationweather.gov METAR for station readings.
+        Every figure computed by this project's Spark, MapReduce and Hive pipeline.
+      </p>
     </footer>
   </main>
 </div>
