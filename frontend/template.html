@@ -223,6 +223,9 @@ details.why p { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; line-he
 .wx-card .cd { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
 .wx-card .tp { font-family: var(--mono); font-size: 21px; font-weight: 600; margin-left: auto; }
 .wx-card.obs { border-color: var(--rain); }
+.wx-card.stale { border-color: var(--line); }
+.wx-card.stale .tp { color: var(--ink-3); }
+.wx-card.stale .obstag { color: var(--ink-3); border-color: var(--ink-3); }
 .obstag {
   font-family: var(--mono); font-size: 9.5px; letter-spacing: .07em; text-transform: uppercase;
   color: var(--rain); border: 1px solid var(--rain); border-radius: 999px;
@@ -1297,23 +1300,36 @@ a { color: var(--cool); }
     return STN.stations.filter(function (st) { return st.id === id; })[0] || null;
   }
 
-  function obsAge(at) {
+  var FRESH_MINS = 90;          /* beyond this a reading is no longer "now" */
+
+  function obsMinutes(at) {
     var mins = Math.round((Date.now() - new Date(at)) / 60000);
-    if (!isFinite(mins) || mins < 0) return "just reported";
-    if (mins < 90) return mins + " min ago";
+    return isFinite(mins) && mins >= 0 ? mins : null;
+  }
+
+  function obsAge(at) {
+    var mins = obsMinutes(at);
+    if (mins === null) return "just reported";
+    if (mins < FRESH_MINS) return mins + " min ago";
     return Math.round(mins / 60) + " h ago";
   }
 
-  /* A thermometer reading from an airport station, shown as such. */
-  function stationCardHtml(spec) {
+  /* A thermometer reading from an airport station, shown as such - with its age
+     and the modelled value beside it, so a reading that is no longer current
+     cannot be mistaken for one that is. */
+  function stationCardHtml(spec, by) {
     var st = stationById(spec.station);
     if (!st || typeof st.temp !== "number") return null;
     var near = observedFor(spec.near);
-    return '<div class="wx-card obs">' + icon("thermo", 30) +
+    var mins = obsMinutes(st.at);
+    var stale = mins !== null && mins >= FRESH_MINS;
+    var model = by && by[spec.near];
+    return '<div class="wx-card obs' + (stale ? " stale" : "") + '">' + icon("thermo", 30) +
       '<div style="min-width:0"><div class="nm">' + st.name + " airport" +
-      '<span class="obstag">observed</span></div>' +
+      '<span class="obstag">' + (stale ? "last report" : "observed") + "</span></div>" +
       '<div class="cd">' + (near ? near.km + " km from " + spec.near + " \u00b7 " : "") +
-      obsAge(st.at) + "</div></div>" +
+      obsAge(st.at) + (model ? " \u00b7 model " + Math.round(model.t) + "\u00b0" : "") +
+      "</div></div>" +
       '<div class="tp">' + Math.round(st.temp) + "\u00b0</div></div>";
   }
 
@@ -1360,16 +1376,18 @@ a { color: var(--cool); }
       (function () {
         var o = observedFor(h.name);
         if (!o) return "";
+        var st = stationById(o.id);
         return '<div class="wx-obs"><span class="lbl">Observed at ' + o.name +
           " station, " + o.km + " km away:</span> <b>" + Math.round(o.temp) +
-          "°C</b> <span class='lbl'>(this card shows the modelled value)</span></div>";
+          "°C</b> <span class='lbl'>" + (st ? "(" + obsAge(st.at) + "; " : "(") +
+          "this card shows the modelled value)</span></div>";
       })();
 
     /* the cards beside it: one real station reading, then modelled districts */
     document.getElementById("wxNear").innerHTML = NEAR_CARDS
       .map(function (spec) {
         if (spec.station) {
-          return stationCardHtml(spec) || districtCardHtml(spec.near, heroName, by);
+          return stationCardHtml(spec, by) || districtCardHtml(spec.near, heroName, by);
         }
         return districtCardHtml(spec.district, heroName, by);
       })
