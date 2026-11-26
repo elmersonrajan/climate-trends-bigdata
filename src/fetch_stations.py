@@ -9,6 +9,11 @@ aviationweather.gov sends no CORS header, so a browser page cannot call it. This
 script runs on a schedule in GitHub Actions instead and writes a small JSON file
 that the page reads from its own origin.
 
+The page prefers a live feed of the same METAR reports from the Iowa
+Environmental Mesonet, which does send a CORS header. This snapshot is the
+fallback: it travels inside index.html, so the dashboard still shows real
+readings when that request fails or the file is opened offline.
+
     python src/fetch_stations.py   ->  frontend/stations.json
 """
 import json

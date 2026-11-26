@@ -6,10 +6,12 @@ name: Refresh station observations
 
 on:
   schedule:
-    # Every three hours. A private repo spends Actions minutes on each run and
-    # each run triggers a Pages deploy, so this is a deliberate compromise
-    # between freshness and quota; the page timestamps what it is showing.
-    - cron: "15 */3 * * *"
+    # Twice a day. The page now reads the airport stations live from the Iowa
+    # Environmental Mesonet, which sends a CORS header, so this snapshot is only
+    # the fallback for when that request fails or the page runs offline. A
+    # private repo spends Actions minutes on every run and each run triggers a
+    # Pages deploy, so a fallback does not need to be fresher than this.
+    - cron: "15 1,13 * * *"
   workflow_dispatch:
 
 permissions:

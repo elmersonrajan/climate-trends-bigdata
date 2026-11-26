@@ -222,6 +222,12 @@ details.why p { font-size: 12.5px; color: var(--ink-2); margin-top: 8px; line-he
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wx-card .cd { font-size: 11.5px; color: var(--ink-3); margin-top: 1px; }
 .wx-card .tp { font-family: var(--mono); font-size: 21px; font-weight: 600; margin-left: auto; }
+.wx-card.obs { border-color: var(--rain); }
+.obstag {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: .07em; text-transform: uppercase;
+  color: var(--rain); border: 1px solid var(--rain); border-radius: 999px;
+  padding: 1px 6px; margin-left: 6px; vertical-align: 1px;
+}
 
 .wx-rest {
   margin-top: 14px; display: grid; gap: 7px;
@@ -1119,7 +1125,17 @@ a { color: var(--cool); }
   ];
 
   /* Districts to show first, in this order. */
-  var FEATURED = ["Tirunelveli", "Thoothukudi", "Kanyakumari", "Tenkasi"];
+  var FEATURED = ["Tirunelveli", "Kanyakumari", "Tenkasi"];
+
+  /* The cards beside the hero. A station entry carries a real thermometer
+     reading rather than a modelled grid value: Tuticorin airport is 12 km from
+     Thoothukudi's district centre, so the observation is simply the better
+     number for that spot, and it is labelled as an observation. */
+  var NEAR_CARDS = [
+    { station: "VOTK", near: "Thoothukudi" },
+    { district: "Kanyakumari" },
+    { district: "Tenkasi" }
+  ];
 
   /* WMO weather codes -> wording, icon and the hero's colour. */
   function condition(code, isDay) {
@@ -1166,6 +1182,10 @@ a { color: var(--cool); }
       case "snow": p = cloudPath + '<g fill="#cfe3f5"><circle cx="9" cy="21.2" r="1"/>' +
         '<circle cx="12.6" cy="21.2" r="1"/><circle cx="16.2" cy="21.2" r="1"/></g>'; break;
       case "storm": p = cloudPath + '<path d="M12.6 19.4l-2.7 4.1h2.2l-.9 2.9 3.3-4.4h-2.2z" fill="#f5c542"/>'; break;
+      case "thermo": p = '<path d="M12 3.4a2.3 2.3 0 0 0-2.3 2.3v8.1a4.3 4.3 0 1 0 4.6 0V5.7A2.3 2.3 0 0 0 12 3.4z"' +
+        ' fill="none" stroke="#2dd4bf" stroke-width="1.6"/>' +
+        '<path d="M12 8.6v7.2" stroke="#2dd4bf" stroke-width="1.8" stroke-linecap="round"/>' +
+        '<circle cx="12" cy="18" r="2.4" fill="#2dd4bf"/>'; break;
       default: p = cloudPath;
     }
     return '<svg class="wx-ico" width="' + size + '" height="' + size +
@@ -1180,26 +1200,131 @@ a { color: var(--cool); }
     catch (e) { return null; }
   })();
 
+  /* Live airport observations. The Iowa Environmental Mesonet (Iowa State
+     University) republishes the METAR reports that Indian airports transmit on
+     the WMO network, free, without a key, and - unlike aviationweather.gov -
+     with a CORS header, so this page can read them directly. */
+  var IEM_URL = "https://mesonet.agron.iastate.edu/api/1/currents.json?network=IN__ASOS";
+  var STATION_NAMES = {
+    VOMM: "Chennai", VOMD: "Madurai", VOCB: "Coimbatore", VOTR: "Tiruchirappalli",
+    VOSM: "Salem", VOTK: "Tuticorin", VOAR: "Arakkonam", VOPC: "Puducherry",
+    VOTV: "Thiruvananthapuram", VOCL: "Kozhikode"
+  };
+  var MAX_STATION_KM = 120;      /* further away says little about a district */
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    var rad = Math.PI / 180, r = 6371;
+    var dp = (lat2 - lat1) * rad, dl = (lon2 - lon1) * rad;
+    var a = Math.sin(dp / 2) * Math.sin(dp / 2) +
+      Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dl / 2) * Math.sin(dl / 2);
+    return 2 * r * Math.asin(Math.sqrt(a));
+  }
+
+  /* Nearest reporting station for each district, when one is close enough. */
+  function nearestFor(stations) {
+    var out = {};
+    TN.forEach(function (d) {
+      var best = null, bestKm = Infinity;
+      stations.forEach(function (st) {
+        var km = haversineKm(d[1], d[2], st.lat, st.lon);
+        if (km < bestKm) { best = st; bestKm = km; }
+      });
+      if (best && bestKm <= MAX_STATION_KM) {
+        out[d[0]] = { id: best.id, name: best.name, km: Math.round(bestKm), temp: best.temp };
+      }
+    });
+    return out;
+  }
+
+  function loadStationsLive() {
+    fetch(IEM_URL, { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        var rows = (j && (j.data || j)) || [];
+        var stations = rows.filter(function (r) {
+          return STATION_NAMES[r.station] && typeof r.tmpf === "number";
+        }).map(function (r) {
+          return {
+            id: r.station, name: STATION_NAMES[r.station],
+            lat: Number(r.lat), lon: Number(r.lon),
+            temp: Math.round((r.tmpf - 32) * 5 / 9 * 10) / 10,
+            rh: r.relh == null ? null : Math.round(r.relh),
+            at: r.utc_valid
+          };
+        });
+        if (!stations.length) return;        /* keep the committed snapshot */
+        STN = { fetched: new Date().toISOString(), stations: stations,
+                nearest: nearestFor(stations), live: true };
+        renderStations();
+        if (liveBy) renderLive(liveBy);
+      })
+      .catch(function () { /* the snapshot is already on screen */ });
+  }
+
   function renderStations() {
     var wrap = document.getElementById("stnWrap");
     if (!STN || !STN.stations || !STN.stations.length) { wrap.hidden = true; return; }
     wrap.hidden = false;
-    var when = STN.fetched ? STN.fetched.replace("T", " ").replace("+00:00", "") + " UTC" : "";
+    var newest = STN.stations.reduce(function (a, st) {
+      var t = new Date(st.at).getTime();
+      return isFinite(t) && t > a ? t : a;
+    }, 0);
+    var source = STN.live
+      ? "Live from the Iowa State mesonet, which republishes the airports' own METAR reports"
+      : "From the snapshot this project's scheduled job commits to the repository";
     document.getElementById("stnHead").innerHTML =
       "Actual thermometer readings from " + STN.stations.length + " airports, beside the " +
       "modelled grid values. Consumer weather apps blend these in, which is why their " +
       "figures can sit a degree or two higher on a clear afternoon." +
-      '<br><span class="stn-when">Last fetched ' + when + "</span>";
+      '<br><span class="stn-when">' + source +
+      (newest ? " \u00b7 newest reading " + obsAge(new Date(newest).toISOString()) : "") +
+      "</span>";
     document.getElementById("stnRow").innerHTML = STN.stations
       .slice().sort(function (a, b) { return b.temp - a.temp; })
       .map(function (st) {
-        return '<div class="stn"><div class="n">' + st.name + "</div>" +
+        return '<div class="stn" title="' + st.id + " \u00b7 " + obsAge(st.at) +
+          '"><div class="n">' + st.name + "</div>" +
           '<div class="t">' + Math.round(st.temp) + "\u00b0</div></div>";
       }).join("");
   }
 
   function observedFor(district) {
     return STN && STN.nearest ? STN.nearest[district] : null;
+  }
+
+  function stationById(id) {
+    if (!STN || !STN.stations) return null;
+    return STN.stations.filter(function (st) { return st.id === id; })[0] || null;
+  }
+
+  function obsAge(at) {
+    var mins = Math.round((Date.now() - new Date(at)) / 60000);
+    if (!isFinite(mins) || mins < 0) return "just reported";
+    if (mins < 90) return mins + " min ago";
+    return Math.round(mins / 60) + " h ago";
+  }
+
+  /* A thermometer reading from an airport station, shown as such. */
+  function stationCardHtml(spec) {
+    var st = stationById(spec.station);
+    if (!st || typeof st.temp !== "number") return null;
+    var near = observedFor(spec.near);
+    return '<div class="wx-card obs">' + icon("thermo", 30) +
+      '<div style="min-width:0"><div class="nm">' + st.name + " airport" +
+      '<span class="obstag">observed</span></div>' +
+      '<div class="cd">' + (near ? near.km + " km from " + spec.near + " \u00b7 " : "") +
+      obsAge(st.at) + "</div></div>" +
+      '<div class="tp">' + Math.round(st.temp) + "\u00b0</div></div>";
+  }
+
+  /* A modelled grid value for one district. */
+  function districtCardHtml(name, heroName, by) {
+    if (!name || name === heroName || !by[name]) return null;
+    var d = by[name], c = condition(d.code, d.day);
+    return '<div class="wx-card">' + icon(c.i, 30) +
+      '<div style="min-width:0"><div class="nm">' + d.name + "</div>" +
+      '<div class="cd">' + c.t + " \u00b7 " + Math.round(d.rh) + "% RH</div></div>" +
+      '<div class="tp">' + Math.round(d.t) + "\u00b0</div></div>";
   }
 
   var liveBy = null;
@@ -1240,16 +1365,15 @@ a { color: var(--cool); }
           "°C</b> <span class='lbl'>(this card shows the modelled value)</span></div>";
       })();
 
-    /* the other featured districts */
-    document.getElementById("wxNear").innerHTML = FEATURED
-      .filter(function (n) { return n !== heroName && by[n]; })
-      .map(function (n) {
-        var d = by[n], c = condition(d.code, d.day);
-        return '<div class="wx-card">' + icon(c.i, 30) +
-          '<div style="min-width:0"><div class="nm">' + d.name + "</div>" +
-          '<div class="cd">' + c.t + " \u00b7 " + Math.round(d.rh) + "% RH</div></div>" +
-          '<div class="tp">' + Math.round(d.t) + "\u00b0</div></div>";
-      }).join("");
+    /* the cards beside it: one real station reading, then modelled districts */
+    document.getElementById("wxNear").innerHTML = NEAR_CARDS
+      .map(function (spec) {
+        if (spec.station) {
+          return stationCardHtml(spec) || districtCardHtml(spec.near, heroName, by);
+        }
+        return districtCardHtml(spec.district, heroName, by);
+      })
+      .filter(Boolean).join("");
 
     /* everything else, hottest first */
     var rest = names.filter(function (n) { return FEATURED.indexOf(n) === -1; })
@@ -1334,13 +1458,17 @@ a { color: var(--cool); }
   })();
 
   renderStations();
+
+  /* Three sources, in order of freshness: the live mesonet feed, the snapshot
+     this origin serves, and the snapshot inlined into the page at build time. */
   fetch("stations.json", { cache: "no-store" })
     .then(function (r) { return r.ok ? r.json() : null; })
-    .then(function (j) { if (j && j.stations) { STN = j; renderStations(); loadLive(); } })
-    .catch(function () { /* keep the inlined snapshot */ });
+    .then(function (j) { if (j && j.stations && !(STN && STN.live)) { STN = j; renderStations(); } })
+    .catch(function () { /* keep the inlined snapshot */ })
+    .then(loadStationsLive);
 
   loadLive();
-  setInterval(loadLive, 600000);
+  setInterval(function () { loadLive(); loadStationsLive(); }, 600000);
 
   /* ---------------- recent days + forecast (live) ---------------- */
   var recentData = null, recentCharts = [];
