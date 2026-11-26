@@ -1,0 +1,1337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamil Nadu Climate Explorer — Technical Documentation</title>
+<style>
+@page { size: A4; margin: 18mm 16mm 17mm; }
+
+:root {
+  --ink: #171a1c;
+  --ink-2: #44515a;
+  --ink-3: #6b7780;
+  --line: #d9e0e6;
+  --warm: #b03f28;
+  --cool: #1f5d9e;
+  --rain: #0d6e66;
+  --tint: #eef2f6;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0; color: var(--ink);
+  font: 10.4pt/1.58 Georgia, "Times New Roman", serif;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+h1, h2, h3, h4 { font-family: "Segoe UI", Calibri, Arial, sans-serif; margin: 0; }
+p { margin: 0 0 8pt; }
+a { color: var(--cool); text-decoration: none; }
+
+/* ---------------- cover ---------------- */
+.cover { height: 252mm; display: flex; flex-direction: column; page-break-after: always; }
+.cover .rule { height: 5px; background: var(--warm); width: 54mm; margin-bottom: 14mm; }
+.cover .kicker {
+  font-family: Consolas, monospace; font-size: 9.5pt; letter-spacing: .14em;
+  text-transform: uppercase; color: var(--warm); margin-bottom: 6mm;
+}
+.cover h1 { font-size: 30pt; line-height: 1.12; font-weight: 700; letter-spacing: -0.02em; }
+.cover h2 { font-size: 14pt; font-weight: 400; color: var(--ink-2); margin-top: 5mm; }
+.cover .who { margin-top: auto; font-size: 11pt; }
+.cover .who b { font-size: 13pt; }
+.cover .who span { color: var(--ink-3); }
+.cover .figs { display: flex; gap: 6mm; margin: 12mm 0; flex-wrap: wrap; }
+.cover .fig {
+  border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 5mm; min-width: 38mm;
+}
+.cover .fig b { display: block; font-family: Consolas, monospace; font-size: 16pt; color: var(--warm); }
+.cover .fig span { font-size: 8.8pt; color: var(--ink-3); font-family: "Segoe UI", sans-serif; }
+.cover .lede { font-size: 11.5pt; color: var(--ink-2); max-width: 150mm; }
+
+/* ---------------- sections ---------------- */
+.sec { page-break-before: always; }
+.sec > h2 {
+  font-size: 17pt; letter-spacing: -0.01em; padding-bottom: 3mm;
+  border-bottom: 2px solid var(--warm); margin-bottom: 5mm;
+}
+.sec > h2 .n { color: var(--warm); font-family: Consolas, monospace; font-size: 13pt; margin-right: 4mm; }
+h3 { font-size: 12.2pt; margin: 7mm 0 2mm; }
+h4 { font-size: 10.6pt; margin: 5mm 0 1.5mm; color: var(--ink-2); }
+.lead { font-size: 11pt; color: var(--ink-2); margin-bottom: 6mm; }
+
+ul, ol { margin: 0 0 8pt; padding-left: 5mm; }
+li { margin-bottom: 3pt; }
+
+code, .mono { font-family: Consolas, "Courier New", monospace; font-size: 9.2pt; }
+code { background: var(--tint); padding: 0 1mm; border-radius: 1mm; }
+pre {
+  background: #f7f9fb; border: 1px solid var(--line); border-left: 3px solid var(--cool);
+  padding: 3mm 4mm; font-family: Consolas, monospace; font-size: 8.8pt; line-height: 1.45;
+  overflow: hidden; white-space: pre-wrap; page-break-inside: avoid; margin: 0 0 8pt;
+}
+
+table { width: 100%; border-collapse: collapse; margin: 0 0 9pt; font-family: "Segoe UI", Arial, sans-serif; font-size: 9pt; }
+thead { display: table-header-group; }
+th {
+  background: var(--tint); text-align: left; font-weight: 600; color: var(--ink);
+  padding: 4pt 6pt; border-bottom: 1.4px solid #b9c4cd;
+}
+td { padding: 4pt 6pt; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.n, th.n { text-align: right; font-family: Consolas, monospace; }
+tr { page-break-inside: avoid; }
+table.tight td, table.tight th { padding: 3pt 5pt; }
+
+figure { margin: 6mm 0; page-break-inside: avoid; }
+figure img { width: 100%; border: 1px solid var(--line); border-radius: 2mm; }
+figcaption { font-family: "Segoe UI", sans-serif; font-size: 8.6pt; color: var(--ink-3); margin-top: 2mm; }
+figcaption b { color: var(--ink-2); }
+
+.box { padding: 3.5mm 5mm; margin: 0 0 9pt; page-break-inside: avoid; font-size: 9.8pt; }
+.why { border-left: 3px solid var(--warm); background: #fbf5f3; }
+.note { border-left: 3px solid var(--cool); background: #f2f7fb; }
+.warn { border-left: 3px solid #a37100; background: #fdf8ea; }
+.box b.lbl {
+  display: block; font-family: "Segoe UI", sans-serif; font-size: 8.6pt;
+  letter-spacing: .1em; text-transform: uppercase; margin-bottom: 1.5mm; color: var(--ink-2);
+}
+.box p:last-child { margin-bottom: 0; }
+
+.toc { font-family: "Segoe UI", sans-serif; font-size: 10.2pt; }
+.toc div { display: flex; gap: 4mm; padding: 2.2mm 0; border-bottom: 1px dotted var(--line); }
+.toc .tn { font-family: Consolas, monospace; color: var(--warm); width: 10mm; }
+.toc .td2 { color: var(--ink-3); margin-left: auto; font-size: 9pt; text-align: right; max-width: 85mm; }
+
+.two { display: flex; gap: 7mm; }
+.two > div { flex: 1; min-width: 0; }
+
+footer.run {
+  position: fixed; bottom: -11mm; left: 0; right: 0;
+  font-family: "Segoe UI", sans-serif; font-size: 7.6pt; color: #9aa5ae;
+  border-top: 1px solid var(--line); padding-top: 1.5mm;
+  display: flex; justify-content: space-between;
+}
+</style>
+</head>
+<body>
+
+<footer class="run">
+  <span>Tamil Nadu Climate Explorer &mdash; Technical Documentation</span>
+  <span>Elmerson R &middot; M.E. CSE</span>
+</footer>
+
+<!-- ============================================================ COVER -->
+<section class="cover">
+  <div class="rule"></div>
+  <div class="kicker">Big Data Analytics and Management Laboratory &middot; Environment Domain</div>
+  <h1>Analyzing Climate and Weather<br>Trends Using Big Data</h1>
+  <h2>Tamil Nadu, hour by hour, 1940&ndash;2025 &mdash; with Hadoop MapReduce, Hive and Apache Spark</h2>
+
+  <div class="figs">
+    <div class="fig"><b>28,647,554</b><span>hourly readings processed</span></div>
+    <div class="fig"><b>38</b><span>districts, all of Tamil Nadu</span></div>
+    <div class="fig"><b>86</b><span>years of record</span></div>
+    <div class="fig"><b>+0.60</b><span>&deg;C per century, 1950&ndash;2025</span></div>
+  </div>
+
+  <p class="lede">
+    This document explains the whole project in plain language: where the data came
+    from, what was done to it at every stage, which tool did each job and why that
+    tool was the right one, what every part of the published website shows, what the
+    results actually say, and what this work cannot claim.
+  </p>
+
+  <div class="who">
+    <b>Elmerson R</b><br>
+    M.E. Computer Science and Engineering<br>
+    <span>Big Data Analytics and Management Laboratory</span><br>
+    <span>Live dashboard: elmerson.me/climate-trends-bigdata</span>
+  </div>
+</section>
+
+<!-- ========================================================= CONTENTS -->
+<section class="sec">
+  <h2><span class="n">00</span>Contents</h2>
+  <div class="toc">
+    <div><span class="tn">01</span><span>What this project is</span><span class="td2">the question, in one page</span></div>
+    <div><span class="tn">02</span><span>The data</span><span class="td2">source, size, variables, how it was fetched</span></div>
+    <div><span class="tn">03</span><span>Cleaning: 28.6 million rows to 39,216</span><span class="td2">every step, with row counts</span></div>
+    <div><span class="tn">04</span><span>The pipeline and the tools</span><span class="td2">five stages, and why each tool</span></div>
+    <div><span class="tn">05</span><span>MapReduce, explained simply</span><span class="td2">mapper, shuffle, reducer, combiner</span></div>
+    <div><span class="tn">06</span><span>Hive, explained simply</span><span class="td2">SQL over the same data</span></div>
+    <div><span class="tn">07</span><span>The Spark analysis</span><span class="td2">trends, anomalies, extremes</span></div>
+    <div><span class="tn">08</span><span>Day-by-day normals</span><span class="td2">what a date is normally like</span></div>
+    <div><span class="tn">09</span><span>Forecasting with seasonal ARIMA</span><span class="td2">two years ahead, and its honest limit</span></div>
+    <div><span class="tn">10</span><span>Does Big Data actually help?</span><span class="td2">the benchmark, and its surprise</span></div>
+    <div><span class="tn">11</span><span>The website, page by page</span><span class="td2">what each panel shows, how, why</span></div>
+    <div><span class="tn">12</span><span>Live weather: three sources</span><span class="td2">model, airport, Google &mdash; why they differ</span></div>
+    <div><span class="tn">13</span><span>What we found</span><span class="td2">the results, with numbers</span></div>
+    <div><span class="tn">14</span><span>Limits of this work</span><span class="td2">what it cannot claim</span></div>
+    <div><span class="tn">15</span><span>How to run it</span><span class="td2">commands, and a real cluster</span></div>
+    <div><span class="tn">16</span><span>Questions a judge may ask</span><span class="td2">with short answers</span></div>
+    <div><span class="tn">17</span><span>References and credits</span><span class="td2">papers, data, licences</span></div>
+  </div>
+
+  <div class="box note" style="margin-top:8mm">
+    <b class="lbl">How to read this document</b>
+    <p>
+      Sections 1 to 4 are the story of the project and need no technical background.
+      Sections 5 to 10 explain each piece of machinery, one at a time, with a short
+      <i>what / how / why</i> for each. Section 11 walks through the published website
+      panel by panel. Sections 13 and 14 are the findings and their limits, which
+      belong together: a result without its limit is not a result.
+    </p>
+  </div>
+</section>
+
+<!-- ======================================================== 01 PROJECT -->
+<section class="sec">
+  <h2><span class="n">01</span>What this project is</h2>
+
+  <p class="lead">
+    A Big Data pipeline that measures how Tamil Nadu's climate has changed over
+    86 years, built on 28.6 million hourly weather readings for all 38 districts.
+  </p>
+
+  <h3>The question</h3>
+  <p>
+    Everyone says the weather has changed. Farmers say the monsoon arrives late.
+    Older people say the summers are hotter. But <i>how much</i> hotter, <i>where</i>,
+    and <i>in which season</i>? Those questions cannot be answered by memory. They need
+    a long, complete, hour-by-hour record &mdash; and that record is far too large to
+    open in Excel or to study by hand.
+  </p>
+
+  <h3>Why it is a Big Data problem</h3>
+  <table>
+    <thead><tr><th style="width:24mm">Property</th><th>In this project</th></tr></thead>
+    <tbody>
+      <tr><td><b>Volume</b></td><td>28.6 million rows, 942 MB of CSV. Excel stops at about one million rows per sheet, so the main file cannot even be opened, let alone analysed.</td></tr>
+      <tr><td><b>Velocity</b></td><td>The archive ends in 2025, but weather never stops. The dashboard reads current conditions for all 38 districts live, and real airport thermometer readings every few minutes.</td></tr>
+      <tr><td><b>Variety</b></td><td>Four measured variables per hour, 38 separate files, gaps written as the text <code>NaN</code>, metadata lines mixed into the data, and a second, completely different source (airport METAR reports) joined in by distance.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>What was built</h3>
+  <ol>
+    <li>A <b>fetcher</b> that downloads 86 years of hourly weather for 38 district headquarters, in resumable chunks, respecting the server's rate limits.</li>
+    <li>A <b>cleaning stage</b> in Apache Spark that turns 28.6 million hourly rows into 39,216 trustworthy monthly rows.</li>
+    <li>The <b>same aggregation written twice</b> &mdash; once as Hadoop Streaming MapReduce, once as HiveQL &mdash; so the two can be checked against each other.</li>
+    <li>An <b>analysis stage</b> in Spark: warming trends per district, anomalies against the 1961&ndash;1990 normal, monsoon shares, and hours above 40&nbsp;&deg;C.</li>
+    <li>A <b>forecast</b> with seasonal ARIMA, and day-by-day <b>climate normals</b> for every district.</li>
+    <li>A <b>benchmark</b> that times the same job on pandas, Spark with one core, Spark with eight cores and MapReduce.</li>
+    <li>A <b>public dashboard</b> that presents all of it, with live weather on top, deployed automatically by GitHub Actions.</li>
+  </ol>
+
+  <div class="box why">
+    <b class="lbl">Why Tamil Nadu, and not the world</b>
+    <p>
+      An earlier version of this project used a global dataset of monthly city
+      temperatures. It was dropped for two reasons. First, its 3,510 city names sat on
+      only 1,366 distinct coordinates, so neighbouring cities were literally the same
+      measurement repeated &mdash; which makes a "city ranking" misleading. Second,
+      monthly averages cannot answer the questions that matter locally: how many hours
+      crossed 40&nbsp;&deg;C, or how the northeast monsoon is shifting. Hourly data for
+      one state answers more, and answers it honestly.
+    </p>
+  </div>
+</section>
+
+<!-- =========================================================== 02 DATA -->
+<section class="sec">
+  <h2><span class="n">02</span>The data</h2>
+
+  <p class="lead">
+    ERA5 reanalysis, served by the Open-Meteo Historical Weather API: one row per
+    hour per district, from 1 January 1940 to the end of 2025.
+  </p>
+
+  <h3>Where it comes from</h3>
+  <table>
+    <thead><tr><th style="width:38mm">Item</th><th>Detail</th></tr></thead>
+    <tbody>
+      <tr><td>Dataset</td><td>ERA5 and ERA5-Land reanalysis, produced by the European Centre for Medium-Range Weather Forecasts (ECMWF) under the EU's Copernicus programme</td></tr>
+      <tr><td>Served by</td><td>Open-Meteo Historical Weather API (<span class="mono">archive-api.open-meteo.com</span>), free, no API key, licensed CC&nbsp;BY&nbsp;4.0</td></tr>
+      <tr><td>Covers</td><td>1 January 1940 to 31 December 2025, every hour, no gaps worth mentioning</td></tr>
+      <tr><td>Places</td><td>38 points &mdash; the headquarters town of each Tamil Nadu district</td></tr>
+      <tr><td>One row means</td><td>One place, one hour, four measurements</td></tr>
+      <tr><td>On disk</td><td>38 CSV files, 942 MB, 28,647,820 lines before cleaning</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The four variables</h3>
+  <table>
+    <thead><tr><th style="width:44mm">Column in the file</th><th style="width:22mm">Unit</th><th>What it is, and what it is used for</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">time</td><td>ISO 8601</td><td>The hour of the reading, local time (<code>1940-01-01T00:00</code>). Split into year, month, decade and hour.</td></tr>
+      <tr><td class="mono">temperature_2m</td><td>&deg;C</td><td>Air temperature two metres above the ground &mdash; the standard height for a weather thermometer. This is the main measurement: every trend, anomaly and record in this project comes from it.</td></tr>
+      <tr><td class="mono">relative_humidity_2m</td><td>%</td><td>How saturated the air is. Used for the live panel and to describe conditions.</td></tr>
+      <tr><td class="mono">precipitation</td><td>mm</td><td>Rain that fell during that hour. Summed to monthly and annual totals, and split into the four Tamil Nadu seasons.</td></tr>
+      <tr><td class="mono">wind_speed_10m</td><td>km/h</td><td>Wind speed ten metres above the ground. Used in the live panel.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box warn">
+    <b class="lbl">What reanalysis means &mdash; and this matters</b>
+    <p>
+      ERA5 is <b>not</b> a row of thermometer readings. It is the output of a weather
+      model that has been constrained, hour by hour, by every observation available at
+      the time: weather stations, ships, balloons, aircraft and satellites. The model
+      fills the gaps between those observations so that every point on the map has a
+      value for every hour.
+    </p>
+    <p>
+      That is exactly why it can be used here. A real thermometer in Theni does not have
+      an unbroken hourly record going back to 1940 &mdash; almost nowhere does. ERA5
+      does. The price is that each value is an <i>area average</i> for a grid cell of
+      roughly 9 to 25 km, not the reading at one spot. Section 12 shows what that costs
+      in practice.
+    </p>
+  </div>
+
+  <h3>How 942 MB was downloaded</h3>
+  <p>
+    Asking for 86 years of hourly data for 38 places in one request fails: the archive
+    rate-limits by the number of "API calls units", and a single large request is
+    counted as many. <code>src/fetch_tn.py</code> therefore:
+  </p>
+  <ul>
+    <li>splits each district into <b>nine ten-year chunks</b> (1940&ndash;1949, 1950&ndash;1959, &hellip;), giving 342 small requests instead of 38 huge ones;</li>
+    <li>runs only <b>two downloads at a time</b>, because more exhausts the hourly quota within minutes;</li>
+    <li>on <b>HTTP 429</b> (too many requests) reads the server's own <code>Retry-After</code> header and waits exactly that long, instead of guessing;</li>
+    <li>writes each chunk to disk as it arrives, so an interrupted download <b>resumes</b> rather than restarting;</li>
+    <li>then merges the nine chunks per district into one file with <code>--combine</code>, stripping the three metadata lines and the repeated header from every chunk after the first.</li>
+  </ul>
+
+  <div class="box why">
+    <b class="lbl">Why the data is not in the repository</b>
+    <p>
+      942 MB of CSV does not belong in Git. The repository holds the code that fetches
+      it, the small aggregate tables the pipeline produces (a few hundred kilobytes),
+      and the dashboard. Anyone can reproduce the raw data with one command, which is a
+      better guarantee of reproducibility than a copy of the files.
+    </p>
+  </div>
+</section>
+
+<!-- ======================================================= 03 CLEANING -->
+<section class="sec">
+  <h2><span class="n">03</span>Cleaning: 28.6 million rows to 39,216</h2>
+
+  <p class="lead">
+    Raw data is never ready to use. Every step below is in <code>src/clean_tn.py</code>,
+    and every row count was printed by the pipeline itself into
+    <code>output/tables/tn_data_quality_report.csv</code>.
+  </p>
+
+  <h3>The steps, with counts</h3>
+  <table>
+    <thead><tr><th style="width:8mm">#</th><th>What was done</th><th>Why it was necessary</th><th class="n" style="width:28mm">Rows left</th></tr></thead>
+    <tbody>
+      <tr><td>&mdash;</td><td>Read all 38 district files</td><td>Starting point</td><td class="n">28,647,820</td></tr>
+      <tr><td>1</td><td>Drop the embedded header and metadata lines</td><td>Each file starts with a latitude/longitude block and a column header; read as data they become rows of nulls</td><td class="n">28,647,744</td></tr>
+      <tr><td>2</td><td>Convert the text <code>NaN</code> to a real null</td><td>See the box below &mdash; this one step changes the results</td><td class="n">28,647,744</td></tr>
+      <tr><td>3</td><td>Drop rows with no temperature</td><td>There is nothing to average in an empty reading, and filling it in would invent a measurement</td><td class="n">28,647,554</td></tr>
+      <tr><td>4</td><td>Range check: keep &minus;20&nbsp;&deg;C to 60&nbsp;&deg;C</td><td>Catches sensor and encoding errors. Nothing was outside the range, which is itself a useful finding</td><td class="n">28,647,554</td></tr>
+      <tr><td>5</td><td>Remove duplicate (district, hour) pairs</td><td>The chunked download could in principle overlap at a boundary. None did</td><td class="n">28,647,554</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <b>Total loss: 266 rows, or 0.0009%.</b> The archive is essentially complete, which
+    is the main practical advantage of reanalysis over station records.
+  </p>
+
+  <div class="box warn">
+    <b class="lbl">The bug this step prevents</b>
+    <p>
+      The archive writes a missing value as the three characters <code>NaN</code>. Read
+      into a numeric column, that becomes a floating-point "not a number" &mdash; which
+      is <i>not</i> the same as a null. Spark skips nulls when it sums a column, but a
+      single NaN poisons the whole sum: one missing hour would turn a month's rainfall
+      into <code>NaN</code>. This was found in 32 monthly rows during testing. Converting
+      NaN to null explicitly, before any aggregation, fixes it.
+    </p>
+  </div>
+
+  <h3>From hours to months</h3>
+  <p>
+    Analysis is not done on 28.6 million rows &mdash; that is the <i>source</i>. The
+    pipeline reduces it to one row per district per month: 38 &times; 86 &times; 12 =
+    39,216 rows. Each monthly row carries the mean, minimum and maximum temperature,
+    mean humidity, total rainfall, mean wind speed, and the number of hours it was built
+    from.
+  </p>
+
+  <h4>Two rules that keep the numbers honest</h4>
+  <table class="tight">
+    <thead><tr><th style="width:42mm">Rule</th><th>Reason</th></tr></thead>
+    <tbody>
+      <tr><td>A month counts only if it has <b>at least 672 hourly readings</b></td><td>672 = 28 days &times; 24 hours, the shortest complete month. A month assembled from a handful of hours would be an average of whatever hours happened to survive, not an average of the month.</td></tr>
+      <tr><td>A year counts only if it has <b>all twelve months</b></td><td>Tamil Nadu's hottest months are April and May. A part-year that stops in May would look like the hottest year ever recorded; one that stops in January would look like the coldest. Partial years are excluded rather than averaged.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The four seasons used</h3>
+  <p>
+    Tamil Nadu is not described by the standard four seasons, so the project uses the
+    India Meteorological Department's definition, which is what the state's own water
+    planning uses:
+  </p>
+  <table class="tight">
+    <thead><tr><th>Season</th><th style="width:34mm">Months</th><th>Why it is a season here</th></tr></thead>
+    <tbody>
+      <tr><td>Winter</td><td>December, January, February</td><td>The cool, dry months</td></tr>
+      <tr><td>Summer</td><td>March, April, May</td><td>The hot pre-monsoon months, when 40&nbsp;&deg;C hours occur</td></tr>
+      <tr><td>Southwest monsoon</td><td>June, July, August</td><td>The monsoon that waters most of India &mdash; but Tamil Nadu sits in its rain shadow</td></tr>
+      <tr><td>Northeast monsoon</td><td>September, October, November</td><td>The monsoon that actually waters Tamil Nadu</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ======================================================= 04 PIPELINE -->
+<section class="sec">
+  <h2><span class="n">04</span>The pipeline and the tools</h2>
+
+  <p class="lead">
+    Five stages. Each uses the tool that is genuinely best for that job, not the tool
+    that sounds most impressive.
+  </p>
+
+  <table>
+    <thead><tr><th style="width:8mm">#</th><th style="width:26mm">Stage</th><th style="width:34mm">Tool</th><th>What happens, and why this tool</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>1</td><td><b>Store</b></td><td>HDFS on a cluster;<br>local disk here</td>
+        <td>HDFS splits a large file into blocks across many machines and keeps replicas, so a machine can fail without losing data and many machines can read different parts at once. On one laptop there is nothing to distribute, so the files sit on disk and the code reads them the same way.</td>
+      </tr>
+      <tr>
+        <td>2</td><td><b>Clean</b></td><td>Apache Spark 3.5<br><span class="mono">src/clean_tn.py</span></td>
+        <td>Spark reads all 38 files in parallel across 8 cores, applies the schema, fixes NaN, drops bad rows and derives year, month, decade, hour and season. Spark is right here because cleaning is row-by-row work that parallelises perfectly and needs no shuffling.</td>
+      </tr>
+      <tr>
+        <td>3</td><td><b>Aggregate</b></td><td>Hadoop Streaming MapReduce<br>and HiveQL</td>
+        <td>Hours to months. Written twice on purpose: MapReduce shows the mechanism explicitly, HiveQL expresses the same thing as SQL. Their outputs are compared row for row.</td>
+      </tr>
+      <tr>
+        <td>4</td><td><b>Analyse</b></td><td>Spark SQL, statsmodels<br><span class="mono">src/trends_tn.py</span></td>
+        <td>Least-squares trends per district, anomalies against the 1961&ndash;1990 normal, seasonal rainfall shares, hours above 40&nbsp;&deg;C, day-by-day normals and a seasonal ARIMA forecast.</td>
+      </tr>
+      <tr>
+        <td>5</td><td><b>Visualise</b></td><td>Matplotlib, Chart.js<br><span class="mono">src/visualize_tn.py</span></td>
+        <td>Nine charts for this document, and an interactive dashboard that anyone can open in a browser.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Every file in the project</h3>
+  <table class="tight">
+    <thead><tr><th style="width:52mm">File</th><th>What it does</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">src/common.py</td><td>Shared paths, the Spark session, the 1961&ndash;1990 baseline and the trend window. Also two Windows-specific fixes described below.</td></tr>
+      <tr><td class="mono">src/fetch_tn.py</td><td>Downloads the hourly archive for 38 districts in resumable ten-year chunks.</td></tr>
+      <tr><td class="mono">src/clean_tn.py</td><td>Stage 2. Reads, cleans and reduces hours to months.</td></tr>
+      <tr><td class="mono">mapreduce/tn_district_monthly_*.py</td><td>Stage 3a. Mapper and reducer for the monthly aggregate.</td></tr>
+      <tr><td class="mono">mapreduce/tn_hot_hours_*.py</td><td>Stage 3a. Mapper and reducer that count hours at or above 40&nbsp;&deg;C.</td></tr>
+      <tr><td class="mono">mapreduce/run_local.py</td><td>Runs those jobs the way Hadoop would: split, map in parallel, sort, reduce.</td></tr>
+      <tr><td class="mono">hive/tn_climate_queries.hql</td><td>Stage 3b. Table definitions for a real cluster, plus seven analysis queries.</td></tr>
+      <tr><td class="mono">src/hive_queries_tn.py</td><td>Runs those same queries through Spark SQL on this machine.</td></tr>
+      <tr><td class="mono">src/trends_tn.py</td><td>Stage 4. Trends, anomalies, rainfall, extremes, day and night warming.</td></tr>
+      <tr><td class="mono">src/climatology_tn.py</td><td>Day-by-day normals: 13,870 rows, one per district per calendar day.</td></tr>
+      <tr><td class="mono">src/forecast_tn.py</td><td>Seasonal ARIMA forecast with a 24-month holdout test.</td></tr>
+      <tr><td class="mono">src/benchmark_tn.py</td><td>Times the same job on four engines.</td></tr>
+      <tr><td class="mono">src/visualize_tn.py</td><td>The nine charts in this document.</td></tr>
+      <tr><td class="mono">src/export_web_tn.py</td><td>Packs every result table into one JSON file for the dashboard.</td></tr>
+      <tr><td class="mono">src/fetch_stations.py</td><td>Fetches airport thermometer readings as a fallback snapshot.</td></tr>
+      <tr><td class="mono">frontend/template.html</td><td>The dashboard: layout, styles and all of its behaviour.</td></tr>
+      <tr><td class="mono">frontend/build.py</td><td>Inlines the data into the template to produce a self-contained <code>index.html</code>.</td></tr>
+      <tr><td class="mono">run_all.py</td><td>Runs every stage in order.</td></tr>
+      <tr><td class="mono">.github/workflows/</td><td>Deploys the dashboard on every push, and refreshes the station snapshot twice a day.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box note">
+    <b class="lbl">Two problems specific to running Spark on Windows</b>
+    <p>
+      <b>1. The space in the folder name.</b> PySpark finds its own installation by
+      running a shell command, which breaks on a path containing a space
+      (<code>'Data\Sem1' is not recognized</code>). The fix is to locate the installed
+      package from Python itself and set <code>SPARK_HOME</code> directly.
+    </p>
+    <p>
+      <b>2. No <code>winutils.exe</code>.</b> Spark's file globbing and its file writers
+      call into Hadoop's native Windows layer, which needs <code>winutils.exe</code> and
+      <code>hadoop.dll</code>. Rather than installing them, the project lists the input
+      files in Python and hands Spark concrete paths, and writes result tables through
+      pandas. The aggregates are a few hundred kilobytes, so nothing is lost. Both
+      workarounds are documented in the code where they are applied.
+    </p>
+  </div>
+</section>
+
+<!-- ===================================================== 05 MAPREDUCE -->
+<section class="sec">
+  <h2><span class="n">05</span>MapReduce, explained simply</h2>
+
+  <p class="lead">
+    MapReduce is a way to add up a very large pile of records using many machines at
+    once. The project implements it with Hadoop Streaming, where the mapper and the
+    reducer are ordinary Python programs that read standard input and write standard
+    output.
+  </p>
+
+  <h3>The idea, with a classroom analogy</h3>
+  <p>
+    Imagine eight students must find the average temperature of every month in a
+    register of 28 million lines.
+  </p>
+  <table class="tight">
+    <thead><tr><th style="width:26mm">Step</th><th>What happens</th></tr></thead>
+    <tbody>
+      <tr><td><b>Split</b></td><td>The register is torn into eight stacks of about 64 MB each. Every student gets one stack. The split is aligned to line boundaries, so no reading is cut in half.</td></tr>
+      <tr><td><b>Map</b></td><td>Each student reads only their own stack and writes a note for each record: <span class="mono">district, year, month &rarr; temperature</span>.</td></tr>
+      <tr><td><b>Shuffle</b></td><td>All the notes are sorted so that every note for the same district-year-month ends up together. In Hadoop this is a network sort; here it is the operating system's <code>sort</code> command.</td></tr>
+      <tr><td><b>Reduce</b></td><td>One student walks through the sorted notes and, for each district-month, adds the temperatures, counts them, divides, and writes one line.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>The trick that makes it fast: combining inside the mapper</h3>
+  <p>
+    Written naively, the mapper emits one note per reading &mdash; 28.6 million notes to
+    sort. Instead each mapper keeps a running total in memory for every district-month
+    it sees and emits only the finished totals when it reaches the end of its stack:
+  </p>
+<pre>district  year  month   sum_of_temps   n_hours   rain   min   max</pre>
+  <p>
+    Eight mappers produce roughly 39,000 lines between them instead of 28.6 million. The
+    sort is then trivial. This is the <i>in-mapper combiner</i> pattern, and it is the
+    single reason MapReduce wins the benchmark in Section 10.
+  </p>
+
+  <div class="box why">
+    <b class="lbl">Why a sum and a count, and never an average</b>
+    <p>
+      A mapper must emit <code>sum</code> and <code>n</code>, not <code>average</code>.
+      Averages cannot be averaged: the mean of two monthly means is only correct if both
+      months had the same number of hours. Carrying the sum and the count lets the
+      reducer compute the true mean, and lets the same output be re-aggregated later
+      into seasons, years or decades without error.
+    </p>
+  </div>
+
+  <h3>The two jobs in this project</h3>
+  <table class="tight">
+    <thead><tr><th style="width:44mm">Job</th><th>What it produces</th><th class="n" style="width:22mm">Output rows</th></tr></thead>
+    <tbody>
+      <tr><td><span class="mono">tn_district_monthly</span></td><td>Mean, minimum and maximum temperature, total rainfall and hour count for every district-month</td><td class="n">39,216</td></tr>
+      <tr><td><span class="mono">tn_hot_hours</span></td><td>Number of hours at or above 40&nbsp;&deg;C, and the maximum temperature, for every district-year</td><td class="n">3,268</td></tr>
+    </tbody>
+  </table>
+  <p>
+    The district name is not a column in the data &mdash; it is the file name. The mapper
+    recovers it from the environment variable <code>mapreduce_map_input_file</code>, which
+    Hadoop Streaming sets for every mapper, exactly as it would on a cluster.
+  </p>
+
+  <div class="box note">
+    <b class="lbl">The cross-check that proves both are right</b>
+    <p>
+      The MapReduce job and the Spark job compute the same monthly table by completely
+      different routes. Both produce <b>39,216 rows</b>, and the values agree. Two
+      independent implementations landing on the same answer is the strongest evidence
+      this project can offer that the aggregation is correct.
+    </p>
+  </div>
+</section>
+
+<!-- ========================================================== 06 HIVE -->
+<section class="sec">
+  <h2><span class="n">06</span>Hive, explained simply</h2>
+
+  <p class="lead">
+    Hive lets you write SQL over files sitting in HDFS. You describe the files as a
+    table once, then query them with <code>SELECT</code>, and Hive turns each query into
+    the MapReduce or Spark jobs needed to answer it.
+  </p>
+
+  <h3>How the files become a table</h3>
+  <p>
+    <code>hive/tn_climate_queries.hql</code> opens with the table definition a real
+    cluster would need: an external table over the hourly CSVs, partitioned by district,
+    with the district recovered from <code>INPUT__FILE__NAME</code>. "External" matters
+    &mdash; dropping the table deletes the definition, never the data.
+  </p>
+<pre>CREATE EXTERNAL TABLE tn_hourly (
+  obs_time STRING, temp DOUBLE, humidity DOUBLE,
+  precip DOUBLE, wind DOUBLE
+)
+ROW FORMAT DELIMITED FIELDS TERMINATED BY ','
+STORED AS TEXTFILE LOCATION '/tn/raw'
+TBLPROPERTIES ('skip.header.line.count'='4');</pre>
+
+  <h3>The seven queries, and what each answers</h3>
+  <table class="tight">
+    <thead><tr><th style="width:52mm">Query</th><th>Question it answers</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">tn_yearly_state</td><td>What was the statewide average temperature and rainfall in each year?</td></tr>
+      <tr><td class="mono">tn_district_decade</td><td>How did each district's average change from decade to decade?</td></tr>
+      <tr><td class="mono">tn_season_share</td><td>What percentage of a district's annual rain falls in each season? Uses a window function to divide each season by its own district's total.</td></tr>
+      <tr><td class="mono">tn_hottest_months</td><td>Which single month was the hottest ever recorded in each district, and in which year?</td></tr>
+      <tr><td class="mono">tn_records_per_decade</td><td>In which decade did each district set that record? The answer is the headline result of this project.</td></tr>
+      <tr><td class="mono">tn_monthly_climatology</td><td>What does an average January, February and so on look like, decade by decade?</td></tr>
+      <tr><td class="mono">tn_wettest_driest</td><td>What was each district's wettest and driest year on record?</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box why">
+    <b class="lbl">Why write it in SQL at all, when Spark already did it</b>
+    <p>
+      Because most people who will ever use a data platform write SQL, not Scala or
+      PySpark. Hive exists so that a question like "which decade set the record" can be
+      asked by someone who knows <code>GROUP BY</code> and nothing about distributed
+      systems. Writing the queries in HiveQL and running them through Spark SQL &mdash;
+      which understands the same dialect &mdash; demonstrates that the data model, not
+      just one program, is sound.
+    </p>
+  </div>
+</section>
+
+<!-- ========================================================= 07 SPARK -->
+<section class="sec">
+  <h2><span class="n">07</span>The Spark analysis</h2>
+
+  <p class="lead">
+    Stage 4 turns the monthly table into the figures that are actually quoted:
+    warming per district, anomalies, monsoon shares and heat extremes.
+  </p>
+
+  <h3>How a trend is measured</h3>
+  <p>
+    A trend is the slope of the straight line that best fits a district's annual mean
+    temperature against the year &mdash; ordinary least squares. The slope is multiplied
+    by 100 and reported as <b>degrees per century</b>, which is how climate science
+    states it.
+  </p>
+  <p>The slope is computed from five sums, which is what makes it a distributed operation:</p>
+<pre>slope = ( n&middot;&Sigma;xy &minus; &Sigma;x&middot;&Sigma;y ) / ( n&middot;&Sigma;x&sup2; &minus; (&Sigma;x)&sup2 )</pre>
+  <p>
+    Spark computes <code>n</code>, <code>&Sigma;x</code>, <code>&Sigma;y</code>,
+    <code>&Sigma;x&sup2;</code> and <code>&Sigma;xy</code> for all 38 districts in one
+    pass with a single <code>groupBy</code>. No district's data ever has to be collected
+    onto one machine, which is exactly how this would run over a thousand districts on a
+    cluster.
+  </p>
+  <p>
+    Alongside each slope the code reports <b>R&sup2;</b>, the share of the year-to-year
+    variation the straight line explains. This is reported deliberately: most district
+    R&sup2; values are small (the mean is 0.15), because weather swings far more from
+    year to year than the trend moves. A trend with a low R&sup2; is still a real trend,
+    but it is a slow signal inside a noisy series, and saying so is more honest than
+    quoting the slope alone.
+  </p>
+
+  <h3>What an anomaly is</h3>
+  <p>
+    An anomaly is a year's temperature minus a fixed reference average. This project uses
+    <b>1961&ndash;1990</b>, the climate normal used by the World Meteorological
+    Organization and the India Meteorological Department. For Tamil Nadu that baseline is
+    <b>26.98&nbsp;&deg;C</b>. The year 2019 was 0.96&nbsp;&deg;C above it; 1943 was
+    0.98&nbsp;&deg;C below.
+  </p>
+  <div class="box why">
+    <b class="lbl">Why not just plot the temperature</b>
+    <p>
+      Because 27.9&nbsp;&deg;C means nothing on its own &mdash; it is hot for Nilgiris and
+      cool for Virudhunagar. Subtracting a common baseline turns every district onto the
+      same scale, so a month in the Nilgiris and a month in Madurai can be compared and
+      averaged. Every climate agency reports anomalies for this reason.
+    </p>
+  </div>
+
+  <h3>What else this stage produces</h3>
+  <ul>
+    <li><b>Rainfall trends</b> per district, in millimetres per century, computed the same way.</li>
+    <li><b>Seasonal rainfall</b> per district, which gives the northeast-monsoon share.</li>
+    <li><b>A month &times; decade grid</b>: each calendar month's departure from its own 1961&ndash;1990 normal, so that a change in January is not hidden inside an annual average.</li>
+    <li><b>Hours at or above 40&nbsp;&deg;C</b> per district per year, counted in the hourly layer &mdash; a question monthly data cannot answer at all.</li>
+    <li><b>Day versus night warming</b>, by fitting the same trend separately to the hours 10:00&ndash;16:00 and 22:00&ndash;04:00.</li>
+  </ul>
+</section>
+
+<!-- =================================================== 08 CLIMATOLOGY -->
+<section class="sec">
+  <h2><span class="n">08</span>Day-by-day normals</h2>
+
+  <p class="lead">
+    <code>src/climatology_tn.py</code> answers a simple question for every district and
+    every calendar day: what is this date <i>normally</i> like?
+  </p>
+
+  <h3>What it computes</h3>
+  <p>
+    The hourly data is first collapsed into days (a day needs at least 20 of its 24 hours
+    to count), then every 2nd of May in the record is grouped together, every 3rd of May,
+    and so on. The result is <b>13,870 rows</b> &mdash; 38 districts &times; 365 days
+    &mdash; each holding:
+  </p>
+  <table class="tight">
+    <thead><tr><th style="width:38mm">Value</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><td>Average high / low</td><td>The mean of that date's daily maximum and minimum across all years</td></tr>
+      <tr><td>Average rainfall</td><td>Mean millimetres on that date</td></tr>
+      <tr><td>Chance of a wet day</td><td>The share of years in which that date had at least 1 mm of rain</td></tr>
+      <tr><td>Record high / low</td><td>The most extreme temperature ever recorded on that date</td></tr>
+      <tr><td>Years used</td><td>How many years went into the row &mdash; at least 30 is required</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box why">
+    <b class="lbl">Why this is the honest answer beyond a fortnight</b>
+    <p>
+      Weather forecasting has a hard limit of about two weeks. Beyond that the
+      atmosphere's present state no longer determines any particular day's weather, and
+      no amount of computing changes that. So when someone asks what the weather will be
+      on 15 April next year, the only truthful answer is the <i>normal</i> for 15 April
+      &mdash; what that date has actually done across 86 years &mdash; clearly labelled
+      as an average and not as a forecast. That is exactly what the dashboard returns,
+      and it says which of the two it is giving you every time.
+    </p>
+  </div>
+</section>
+
+<!-- ======================================================== 09 SARIMA -->
+<section class="sec">
+  <h2><span class="n">09</span>Forecasting with seasonal ARIMA</h2>
+
+  <p class="lead">
+    <code>src/forecast_tn.py</code> projects the statewide monthly series 24 months
+    ahead, following the method Radhika, Gouda and Sathish Kumar applied to Indian
+    climate data (IJACSA 13(7), 2022).
+  </p>
+
+  <h3>What a seasonal ARIMA is, in one paragraph</h3>
+  <p>
+    ARIMA predicts the next value in a series from its own past values and its own past
+    errors. The <i>seasonal</i> version adds a second memory one year long: it takes a
+    difference at lag 12, so each month is predicted against <b>the same month in
+    previous years</b> rather than against last month. That matters enormously here,
+    because the annual cycle dominates everything &mdash; May is always hotter than
+    December, and a model that did not know this would simply predict the cycle instead
+    of the change.
+  </p>
+
+  <h3>How the model was chosen and tested</h3>
+  <ol>
+    <li>Four candidate orders were fitted, including the one the paper reports.</li>
+    <li>The order with the lowest <b>AIC</b> was selected. AIC rewards fit and penalises complexity, so it does not simply pick the biggest model.</li>
+    <li>The chosen order was then <b>refitted without the last 24 months</b> and asked to predict them. The error against those held-out months is the number reported &mdash; not the error on the data it was trained on.</li>
+  </ol>
+
+  <h3>The result, and the part that matters most</h3>
+  <table>
+    <thead><tr><th style="width:34mm">Series</th><th style="width:44mm">Order chosen</th><th class="n">AIC</th><th class="n">Holdout RMSE</th><th class="n">Holdout MAE</th></tr></thead>
+    <tbody>
+      <tr><td>Monthly temperature</td><td class="mono">(2,0,2)(0,1,1,12)</td><td class="n">1,815.4</td><td class="n">0.61 &deg;C</td><td class="n">0.46 &deg;C</td></tr>
+      <tr><td>Monthly rainfall</td><td class="mono">(0,1,1)(0,1,1,12)</td><td class="n">10,577.3</td><td class="n">55.75 mm</td><td class="n">41.70 mm</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box warn">
+    <b class="lbl">Temperature is predictable here. Rainfall is not. Both are reported.</b>
+    <p>
+      The temperature model is genuinely useful: an average error of 0.61&nbsp;&deg;C
+      against months it had never seen. It also independently selected
+      <b>(2,0,2)(0,1,1,12)</b> &mdash; the exact order the published paper reports, which
+      is a pleasing confirmation.
+    </p>
+    <p>
+      The rainfall model is not useful, and the project says so on the dashboard itself.
+      Its average error of 55.75 mm is most of the typical monthly total, and because the
+      model assumes a symmetric bell curve it puts the lower end of its 95% interval
+      <i>below zero</i> &mdash; physically impossible for rain. The dashboard clips that
+      bound at zero and prints the reason underneath. Monthly rainfall at this scale is
+      dominated by individual storms, which no model of this family can anticipate.
+      Reporting a bad forecast as bad is a result; dressing it up would not be.
+    </p>
+  </div>
+
+  <figure>
+    <img src="../output/charts/08_sarima_forecast.png" alt="SARIMA temperature forecast with 95% interval">
+    <figcaption><b>Figure 1.</b> Twenty-four months of statewide monthly mean temperature, projected by the selected seasonal ARIMA with its 95% interval. The annual cycle is reproduced because the model differences at lag 12.</figcaption>
+  </figure>
+</section>
+
+<!-- ===================================================== 10 BENCHMARK -->
+<section class="sec">
+  <h2><span class="n">10</span>Does Big Data actually help?</h2>
+
+  <p class="lead">
+    Objective 8 of the proposal was to measure it rather than assume it.
+    <code>src/benchmark_tn.py</code> runs the identical job &mdash; read the hourly
+    archive, drop bad rows, compute every district-month's mean &mdash; on four engines
+    and times each one.
+  </p>
+
+  <table>
+    <thead><tr><th>Engine</th><th class="n" style="width:26mm">Time</th><th>What the number means</th></tr></thead>
+    <tbody>
+      <tr><td>pandas, one process, in memory</td><td class="n">94.5 s</td><td>The ordinary Python way. Everything must fit in one machine's RAM.</td></tr>
+      <tr><td>Spark, <span class="mono">local[1]</span></td><td class="n">520.3 s</td><td>Spark restricted to a single core &mdash; its overhead with none of its benefit.</td></tr>
+      <tr><td>Spark, <span class="mono">local[*]</span>, 8 cores</td><td class="n">125.5 s</td><td>4.1&times; faster than Spark on one core, which is the parallelism actually working.</td></tr>
+      <tr><td>MapReduce streaming, 8 mappers</td><td class="n"><b>59.5 s</b></td><td>Fastest here, because the in-mapper combiner shrinks millions of records to a few thousand before anything is sorted.</td></tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <img src="../output/charts/09_benchmark.png" alt="Processing time by engine">
+    <figcaption><b>Figure 2.</b> The same aggregation on four engines, one 8-core laptop.</figcaption>
+  </figure>
+
+  <div class="box warn">
+    <b class="lbl">The result is the opposite of what was expected, and that is the finding</b>
+    <p>
+      Plain pandas beats Spark on this machine. That is not a mistake in the measurement
+      &mdash; it is what happens when a dataset fits comfortably in one machine's memory.
+      Spark pays a fixed cost for every row: it serialises data between the Java virtual
+      machine and Python, plans the query, and schedules tasks. Below a certain size that
+      cost is larger than the benefit of splitting the work.
+    </p>
+    <p>
+      What the measurement <i>does</i> show is that Spark scales: 520&nbsp;s on one core
+      to 125&nbsp;s on eight. That factor of 4.1 is the property that matters, because it
+      keeps going when the cores are on different machines, and pandas cannot follow it
+      there at all. The honest conclusion is that the distributed stack earns its place
+      when the data outgrows one machine &mdash; which is a statement about <i>when</i>
+      to use these tools, and a more useful lesson than a flattering number would have
+      been.
+    </p>
+  </div>
+</section>
+
+<!-- ======================================================= 11 WEBSITE -->
+<section class="sec">
+  <h2><span class="n">11</span>The website, page by page</h2>
+
+  <p class="lead">
+    The dashboard at <span class="mono">elmerson.me/climate-trends-bigdata</span> is a
+    single self-contained HTML file. Every archive figure in it was computed by the
+    pipeline and inlined at build time; everything marked live is fetched when the page
+    opens. It is organised as five views, not as a long scroll.
+  </p>
+
+  <h3>What is on every view</h3>
+  <table class="tight">
+    <thead><tr><th style="width:40mm">Element</th><th>What it does, and why</th></tr></thead>
+    <tbody>
+      <tr><td><b>Top bar</b></td><td>Carries the project name and author, a live pill showing the current reading for the chosen district, the district selector, the row count, and the light/dark switch. A dashboard should state its own freshness and let you change what you are looking at without scrolling.</td></tr>
+      <tr><td><b>District selector</b></td><td>One shared choice. Changing it moves the live card, the 108-day charts and the date lookup together, and changing the district in either of those moves the top bar back. Three independent pickers would make the page feel like three unrelated tools.</td></tr>
+      <tr><td><b>Side navigation</b></td><td>Five views plus three standing facts (rows processed, years of record, engines used). Each view has its own web address, so <span class="mono">#trends</span> can be linked or bookmarked.</td></tr>
+      <tr><td><b>Theme switch</b></td><td>Light and dark, remembered in the browser. Every chart is redrawn on switch because Chart.js takes its colours from the stylesheet at construction time.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>View 1 &mdash; Now</h3>
+  <table class="tight">
+    <thead><tr><th style="width:38mm">Panel</th><th>What it shows, and how</th><th style="width:52mm">Why it is there</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Four key figures</b></td>
+        <td>Median district warming, fastest-warming district, how much warmer 1990&ndash;2025 is than the years to 1975, and the number of hourly readings processed. Read from the pipeline's own summary tables.</td>
+        <td>A visitor should learn the project's main result in five seconds, before any chart.</td>
+      </tr>
+      <tr>
+        <td><b>Live conditions</b></td>
+        <td>Current temperature, feels-like, condition, humidity, wind and rain for the chosen district, from one Open-Meteo request covering all 38 coordinates. The card's colour follows the weather code, and the footnote names the nearest airport's actual reading and its age.</td>
+        <td>This is the <i>velocity</i> side of Big Data: the archive stops at 2025, the weather does not.</td>
+      </tr>
+      <tr>
+        <td><b>The airport card</b></td>
+        <td>A real thermometer reading from Tuticorin airport, 12 km from Thoothukudi, instead of a modelled value for that district. It shows the distance, the reading's age, and the modelled value beside it; once the reading passes 90 minutes the card dims and the label changes from "observed" to "last report".</td>
+        <td>At that distance the observation is simply the better number for that spot &mdash; but only while it is current, so the card never hides how old it is.</td>
+      </tr>
+      <tr>
+        <td><b>Observed at weather stations</b></td>
+        <td>Ten airports across Tamil Nadu and its borders, read live from the Iowa Environmental Mesonet, each chip showing its own reading's age on hover.</td>
+        <td>It lets anyone check the modelled values against real thermometers, which is the fairest way to show the model's error rather than to hide it.</td>
+      </tr>
+      <tr>
+        <td><b>Every district, hottest first</b></td>
+        <td>The remaining 34 districts as compact cards, sorted by temperature, each with its weather icon; districts with rain are tinted.</td>
+        <td>Makes the whole state visible at once &mdash; the north&ndash;south spread on a single afternoon is often 8&nbsp;&deg;C.</td>
+      </tr>
+      <tr>
+        <td><b>Last three months and the fortnight ahead</b></td>
+        <td>92 past days and 16 forecast days for the chosen district (or the average of all 38), as daily high/low and daily rainfall. A dashed line marks today: everything to its left was observed, everything to its right is forecast. The footer totals the rain on each side.</td>
+        <td>It puts the archive's monthly view next to the daily reality people actually experience, and shows clearly where measurement ends and prediction begins.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>View 2 &mdash; Predict</h3>
+  <table class="tight">
+    <thead><tr><th style="width:38mm">Panel</th><th>What it shows, and how</th><th style="width:52mm">Why it is there</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Look up a date and a place</b></td>
+        <td>Pick any date and any district. The answer carries one of three badges:
+          <b>Forecast</b> (within 16 days, from the live model),
+          <b>Observed</b> (a recent past date, what actually happened), or
+          <b>Typical for this date</b> (anything else, from the 13,870-row day-by-day
+          normals: average high and low, chance of a wet day, typical rainfall, and the
+          record high and low for that date).</td>
+        <td>It is the question every visitor actually wants to ask. The badge is the point: an average must never be dressed up as a prediction.</td>
+      </tr>
+      <tr>
+        <td><b>Seasonal ARIMA, temperature</b></td>
+        <td>24 months projected with a 95% interval, captioned with the order chosen and the holdout error (0.61&nbsp;&deg;C).</td>
+        <td>Shows that a statistical model can extend the series usefully, and states how wrong it was on months it had not seen.</td>
+      </tr>
+      <tr>
+        <td><b>Seasonal ARIMA, rainfall</b></td>
+        <td>The same model on rainfall, captioned with its holdout error (55.75 mm) and a note that the lower bound has been clipped at zero.</td>
+        <td>A deliberate negative result, shown rather than deleted &mdash; see Section 9.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>View 3 &mdash; Trends</h3>
+  <table class="tight">
+    <thead><tr><th style="width:38mm">Panel</th><th>What it shows, and how</th><th style="width:52mm">Why it is there</th></tr></thead>
+    <tbody>
+      <tr><td><b>Statewide curve</b></td><td>Every year's mean since 1940 with its 10-year running mean laid over it.</td><td>The thin line is weather; the thick line is climate. Seeing both together is the whole argument.</td></tr>
+      <tr><td><b>Departure from normal</b></td><td>Each year minus the 1961&ndash;1990 average, red above and blue below.</td><td>Turns a flat-looking curve into an obvious pattern: blue on the left, red on the right.</td></tr>
+      <tr><td><b>Month &times; decade grid</b></td><td>108 cells: each calendar month's departure from its own normal, decade by decade.</td><td>An annual average hides the season. The grid shows that the warming is strongest in December and January, not in the hot months.</td></tr>
+      <tr><td><b>Rainfall by season</b></td><td>Average seasonal rainfall per district across the four IMD seasons.</td><td>Demonstrates the state's defining feature: it is watered by the northeast monsoon, not the southwest.</td></tr>
+      <tr><td><b>Hours at or above 40&nbsp;&deg;C</b></td><td>Counted hour by hour across the archive, averaged per district, per year.</td><td>The one question in the project that <i>only</i> the hourly layer can answer, and therefore the clearest justification for 28.6 million rows.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>View 4 &mdash; Districts</h3>
+  <table class="tight">
+    <thead><tr><th style="width:38mm">Panel</th><th>What it shows, and how</th><th style="width:52mm">Why it is there</th></tr></thead>
+    <tbody>
+      <tr><td><b>Fastest-warming districts</b></td><td>The top 16 by slope, with a dashed line at the median district (+0.47).</td><td>The median line stops the top of the list from looking like the whole state.</td></tr>
+      <tr><td><b>Rainfall trend</b></td><td>The eight districts gaining the most rain and the eight gaining the least, in millimetres per century.</td><td>Shows both ends honestly instead of only the dramatic end.</td></tr>
+      <tr><td><b>District explorer</b></td><td>All 38 districts with warming, mean temperature, annual rainfall and rainfall trend. Searchable, and sortable six ways.</td><td>Anyone in the room can look up their own district, which is the fastest way to make the data feel real.</td></tr>
+    </tbody>
+  </table>
+
+  <h3>View 5 &mdash; Method</h3>
+  <table class="tight">
+    <thead><tr><th style="width:38mm">Panel</th><th>What it shows, and how</th><th style="width:52mm">Why it is there</th></tr></thead>
+    <tbody>
+      <tr><td><b>Processing time by engine</b></td><td>The four benchmark timings, with an expandable note explaining why pandas wins and why that does not undermine the stack.</td><td>The proposal asked for this comparison; publishing the unflattering result is the point.</td></tr>
+      <tr><td><b>Pipeline</b></td><td>The five stages as numbered cards.</td><td>So a visitor can see the shape of the system without reading code.</td></tr>
+      <tr><td><b>Four limitation cards</b></td><td>Reanalysis versus station readings; one point per district; complete months and years only; local mode rather than a cluster.</td><td>Stating the limits on the page itself, not only in a report, is what makes the rest of the page trustworthy.</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box note">
+    <b class="lbl">How the page is built and published</b>
+    <p>
+      <code>src/export_web_tn.py</code> packs every result table into one JSON document.
+      <code>frontend/build.py</code> inlines that JSON into the template to produce a
+      single <code>index.html</code>, so the dashboard opens straight from the file
+      system with no web server. A GitHub Actions workflow publishes it to GitHub Pages
+      on every push; a second workflow refreshes the fallback station snapshot twice a
+      day. The charts are drawn by Chart.js, loaded from a pinned version on a public
+      CDN; everything else in the page is written for this project.
+    </p>
+  </div>
+</section>
+
+<!-- ========================================================= 12 LIVE -->
+<section class="sec">
+  <h2><span class="n">12</span>Live weather: three sources, and why they disagree</h2>
+
+  <p class="lead">
+    The most common question about this dashboard is why its live temperature differs
+    from the one on a phone. The answer is that there are three different kinds of number,
+    and the page shows two of them side by side on purpose.
+  </p>
+
+  <h3>The three kinds of number</h3>
+  <table>
+    <thead><tr><th style="width:34mm">Source</th><th style="width:30mm">What it really is</th><th>Strengths and weaknesses</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Open-Meteo forecast API</b><br><span class="mono">api.open-meteo.com</span></td>
+        <td>Weather-model output for a grid cell</td>
+        <td>Covers all 38 district headquarters, free, no key, one request for every district at once. But each value is an area average over several kilometres, and during rain it can sit 3&ndash;5&nbsp;&deg;C below a thermometer in the same district.</td>
+      </tr>
+      <tr>
+        <td><b>Airport METAR</b><br><span class="mono">mesonet.agron.iastate.edu</span></td>
+        <td>An actual thermometer, read by an observer or an automatic station</td>
+        <td>The real measurement, and what aviation depends on. But only ten usable stations serve Tamil Nadu and its borders, so 37 of 38 districts are represented by a station up to 120 km away &mdash; and some stations report only every three hours.</td>
+      </tr>
+      <tr>
+        <td><b>Google, and phone weather apps</b></td>
+        <td>A commercial blend of both, plus radar and private networks</td>
+        <td>Usually the most accurate number for a town centre, and the one everybody compares against. But the method is not published, so it cannot be used as a scientific reference &mdash; only as a sanity check.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h3>Measured side by side, 26 November 2026, about 16:00 IST</h3>
+  <table>
+    <thead><tr><th>Place</th><th class="n" style="width:24mm">Google</th><th class="n" style="width:36mm">Airport thermometer</th><th class="n" style="width:30mm">Our model value</th><th style="width:40mm">Note</th></tr></thead>
+    <tbody>
+      <tr><td>Chennai</td><td class="n">29 &deg;C</td><td class="n">31 &deg;C <span style="color:#6b7780">(16:00)</span></td><td class="n">27.9 &deg;C</td><td>Google sits between the two</td></tr>
+      <tr><td>Madurai</td><td class="n">29 &deg;C</td><td class="n">27 &deg;C <span style="color:#6b7780">(15:30)</span></td><td class="n">26.1 &deg;C</td><td>Light drizzle reported at the airport</td></tr>
+      <tr><td>Tirunelveli</td><td class="n">27 &deg;C</td><td class="n">&mdash;</td><td class="n">24.3 &deg;C</td><td>No station closer than 29 km</td></tr>
+      <tr><td>Thoothukudi</td><td class="n">25 &deg;C</td><td class="n">31 &deg;C <span style="color:#b03f28">(13:30, 2.5 h old)</span></td><td class="n">26.6 &deg;C</td><td>The stale-reading case</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box warn">
+    <b class="lbl">What this table actually teaches</b>
+    <p>
+      For Chennai and Madurai, where the airport reports every half hour, the thermometer
+      and Google agree within about two degrees and the model reads low &mdash; exactly
+      the expected behaviour of a grid average on a humid, partly cloudy afternoon.
+    </p>
+    <p>
+      Thoothukudi is the instructive case. Google said 25&nbsp;&deg;C in light rain while
+      Tuticorin airport's <i>last</i> report, two and a half hours earlier, said
+      31&nbsp;&deg;C at 63% humidity. Neither is wrong: a thunderstorm had passed in
+      between. A station reading is only "correct" while it is current, which is why the
+      dashboard prints the age of every observation and dims the card once it is more
+      than 90 minutes old.
+    </p>
+  </div>
+
+  <h3>Could official IMD data be used instead?</h3>
+  <p>
+    The India Meteorological Department is the authoritative source for Indian weather, so
+    its public endpoints were tested directly on 26 November 2026. All three refused:
+  </p>
+  <table class="tight">
+    <thead><tr><th style="width:62mm">Endpoint</th><th>Response</th></tr></thead>
+    <tbody>
+      <tr><td class="mono">api.imd.gov.in/api/v1/current_wx</td><td><span class="mono">401 {"error":"API key missing"}</span></td></tr>
+      <tr><td class="mono">mausam.imd.gov.in/api/current_wx_api.php</td><td><span class="mono">401 &mdash; "Your IP/Domain needs to be whitelisted"</span></td></tr>
+      <tr><td class="mono">city.imd.gov.in/api/cityweather.php</td><td><span class="mono">401 &mdash; "IP needs to be whitelisted"</span></td></tr>
+    </tbody>
+  </table>
+  <p>
+    IMD's data is free, but access is granted by application: an organisation submits its
+    public IP address for whitelisting and agrees to IMD's terms. A dashboard hosted on
+    GitHub Pages has no fixed IP to whitelist, so it cannot use these endpoints at all.
+    A college department can apply through IMD's own request form, and that is the correct
+    route for any project that needs official data; it is listed as future work rather
+    than claimed here.
+  </p>
+  <p>
+    A commercial reseller (<span class="mono">indianapi.in</span>) offers IMD city data
+    behind an API key, with a free allowance of about 1,000 requests. It was not adopted
+    for three reasons: its Indian endpoint returns the day's maximum and minimum rather
+    than a current reading; its own documentation says the key must never appear in
+    browser code, which rules it out for a static site; and it states plainly that it is
+    not affiliated with IMD. The sources this project uses need no key at all, which is
+    what makes a public, server-free dashboard possible.
+  </p>
+
+  <div class="box note">
+    <b class="lbl">Why the station layer changed design twice</b>
+    <p>
+      <code>aviationweather.gov</code> publishes the same METAR reports and needs no key,
+      but it sends no <code>Access-Control-Allow-Origin</code> header, so a browser page
+      is not allowed to read it. The first design worked around this with a scheduled
+      GitHub Actions job that fetched the readings and committed them as a file the page
+      could read from its own origin. That worked, but GitHub throttles scheduled jobs on
+      a private repository to roughly one run every nine hours, so a reading could be
+      most of a day old. The Iowa Environmental Mesonet republishes the same reports
+      <i>and</i> sends the CORS header, so the page now reads them itself on load and
+      every ten minutes. The committed snapshot remains as the fallback for a failed
+      request or an offline copy of the file.
+    </p>
+  </div>
+</section>
+
+<!-- ====================================================== 13 FINDINGS -->
+<section class="sec">
+  <h2><span class="n">13</span>What we found</h2>
+
+  <p class="lead">
+    Every number here comes from the project's own output tables, and each can be traced
+    to the stage that produced it.
+  </p>
+
+  <h3>The dataset itself</h3>
+  <table class="tight">
+    <thead><tr><th style="width:62mm">Measure</th><th class="n">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Hourly readings after cleaning</td><td class="n">28,647,554</td></tr>
+      <tr><td>Rows per district &mdash; identical for all 38</td><td class="n">753,888</td></tr>
+      <tr><td>Period covered</td><td class="n">1940-01-01 00:00 to 2025-12-31 23:00</td></tr>
+      <tr><td>Missing temperature, humidity, wind</td><td class="n">190 rows each (0.00066%)</td></tr>
+      <tr><td>Missing rainfall</td><td class="n">456 rows (0.0016%)</td></tr>
+      <tr><td>Where the gaps are</td><td class="n">every one of them in 1940</td></tr>
+      <tr><td>Monthly rows produced</td><td class="n">39,216</td></tr>
+      <tr><td>Day-by-day normals produced</td><td class="n">13,870</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Temperature</h3>
+  <table class="tight">
+    <thead><tr><th style="width:62mm">Finding</th><th class="n">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Statewide warming, 1950&ndash;2025</td><td class="n">+0.60 &deg;C / century (R&sup2; 0.14)</td></tr>
+      <tr><td>Statewide warming, 1990&ndash;2025</td><td class="n">+1.45 &deg;C / century (R&sup2; 0.25)</td></tr>
+      <tr><td>1961&ndash;1990 normal</td><td class="n">26.98 &deg;C</td></tr>
+      <tr><td>Mean of the last ten years</td><td class="n">27.52 &deg;C</td></tr>
+      <tr><td>Hottest year on record</td><td class="n">2019 &mdash; 27.95 &deg;C (+0.96)</td></tr>
+      <tr><td>Coolest year on record</td><td class="n">1943 &mdash; 26.01 &deg;C (&minus;0.98)</td></tr>
+      <tr><td>Fastest-warming district</td><td class="n">Theni, +2.05 &deg;C / century</td></tr>
+      <tr><td>Median district</td><td class="n">+0.47 &deg;C / century</td></tr>
+      <tr><td>Districts with no warming signal</td><td class="n">Nilgiris &minus;0.11, Dharmapuri &minus;0.05</td></tr>
+      <tr><td>Hottest district on average</td><td class="n">Tiruchirappalli, 28.4 &deg;C</td></tr>
+      <tr><td>Coolest district on average</td><td class="n">Nilgiris, 15.7 &deg;C</td></tr>
+      <tr><td>Hottest hour ever recorded</td><td class="n">45.5 &deg;C &mdash; Tiruvallur, 24 May 1966, 13:00</td></tr>
+      <tr><td>Coldest hour ever recorded</td><td class="n">1.9 &deg;C &mdash; Nilgiris, 25 December 1941</td></tr>
+    </tbody>
+  </table>
+
+  <div class="box why">
+    <b class="lbl">The two results worth leading with</b>
+    <p>
+      <b>26 of 38 districts recorded their hottest month ever in 2010 or later</b> &mdash;
+      18 in the 2010s and 8 in the 2020s alone. If the climate were steady, those records
+      would be scattered evenly across nine decades.
+    </p>
+    <p>
+      <b>Nights are warming more than twice as fast as days.</b> Fitting the same trend
+      separately to the hours 10:00&ndash;16:00 and 22:00&ndash;04:00 gives
+      <b>+0.30&nbsp;&deg;C per century by day</b> and <b>+0.69 by night</b>, and the night
+      trend is far steadier (R&sup2; 0.24 against 0.02). This matches the global pattern
+      and is a genuinely hourly result: a monthly average cannot produce it.
+    </p>
+  </div>
+
+  <h3>Rainfall and extremes</h3>
+  <table class="tight">
+    <thead><tr><th style="width:62mm">Finding</th><th class="n">Value</th></tr></thead>
+    <tbody>
+      <tr><td>Northeast monsoon share of annual rain</td><td class="n">47.9% (441 mm)</td></tr>
+      <tr><td>Southwest monsoon share</td><td class="n">24.6% (226 mm)</td></tr>
+      <tr><td>Summer / winter share</td><td class="n">14.1% / 13.5%</td></tr>
+      <tr><td>Statewide mean annual rainfall</td><td class="n">924 mm</td></tr>
+      <tr><td>Wettest district</td><td class="n">Nilgiris, 1,489 mm a year</td></tr>
+      <tr><td>Largest rainfall increase</td><td class="n">Nagapattinam, +768 mm / century (R&sup2; 0.24)</td></tr>
+      <tr><td>Wettest single day on record</td><td class="n">380.1 mm &mdash; Kanyakumari, 18 December 2023</td></tr>
+      <tr><td>Hours at or above 40 &deg;C in the archive</td><td class="n">54,347</td></tr>
+      <tr><td>Hours at or above 35 &deg;C</td><td class="n">1,567,995</td></tr>
+      <tr><td>Hot hours per district: 1940s vs last decade</td><td class="n">16.4 &rarr; 22.5 a year</td></tr>
+      <tr><td>Worst recent year for heat</td><td class="n">2024 &mdash; 62.2 hot hours per district</td></tr>
+    </tbody>
+  </table>
+
+  <figure>
+    <img src="../output/charts/01_tn_warming_curve.png" alt="Tamil Nadu annual mean temperature since 1940">
+    <figcaption><b>Figure 3.</b> Annual mean temperature across all 38 districts, with the 10-year running mean and the 1950&ndash;2025 trend line. The thin grey line is weather; the thick line is climate.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../output/charts/07_records_by_decade.png" alt="Decade in which each district set its hottest month">
+    <figcaption><b>Figure 4.</b> The decade in which each district recorded its hottest month ever. Twenty-six of the thirty-eight records fall in 2010 or later.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../output/charts/03_seasonal_heatmap.png" alt="Month by decade temperature anomaly grid">
+    <figcaption><b>Figure 5.</b> Each calendar month's departure from its own 1961&ndash;1990 normal, decade by decade. The warming is strongest in December and January, which an annual average would hide.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../output/charts/04_monsoon_split.png" alt="Rainfall by season and the wettest districts">
+    <figcaption><b>Figure 6.</b> Tamil Nadu takes nearly half its rain from the northeast monsoon in September to November, unlike most of India.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../output/charts/02_district_warming.png" alt="All 38 districts ranked by warming rate">
+    <figcaption><b>Figure 7.</b> Every district ranked by its warming rate, 1950&ndash;2025. Theni warms fastest at +2.05&nbsp;&deg;C per century; the Nilgiris shows no warming at all in this record.</figcaption>
+  </figure>
+
+  <figure>
+    <img src="../output/charts/05_extreme_heat.png" alt="Hours at or above 40 degrees per year">
+    <figcaption><b>Figure 8.</b> Hours at or above 40&nbsp;&deg;C, averaged per district, every year since 1940. Individual years swing hugely, which is why the ten-year mean is drawn over them.</figcaption>
+  </figure>
+</section>
+
+<!-- ======================================================== 14 LIMITS -->
+<section class="sec">
+  <h2><span class="n">14</span>Limits of this work</h2>
+
+  <p class="lead">
+    Every one of these is stated on the dashboard itself as well as here. A result
+    without its limits is not a result.
+  </p>
+
+  <table>
+    <thead><tr><th style="width:46mm">Limitation</th><th>What it means in practice</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><b>Reanalysis, not station readings</b></td>
+        <td>ERA5 is model output constrained by observations, not a row of thermometer readings. It is standard in climate research and complete to the hour, but it is not an IMD station record, and Section 12 shows it can read several degrees low during rain.</td>
+      </tr>
+      <tr>
+        <td><b>One point per district</b></td>
+        <td>Each district is represented by the coordinates of its headquarters town. A large district with hills and plains is reduced to a single location. The Nilgiris reads 15.7&nbsp;&deg;C for exactly this reason &mdash; that is Udhagamandalam, not the whole district.</td>
+      </tr>
+      <tr>
+        <td><b>Low R&sup2; on district trends</b></td>
+        <td>The mean R&sup2; across the 38 district trends is 0.15. The slopes are real, but year-to-year weather is far larger than the trend, so no single district's slope should be quoted as precise. The statewide figure and the count of record-setting decades are the more robust results.</td>
+      </tr>
+      <tr>
+        <td><b>The Nilgiris anomaly</b></td>
+        <td>One district shows slight cooling (&minus;0.11). With R&sup2; of 0.003 this is indistinguishable from no trend at all, and it may also reflect how the reanalysis handles steep terrain. It is reported as it was computed rather than quietly dropped.</td>
+      </tr>
+      <tr>
+        <td><b>Complete periods only</b></td>
+        <td>A month needs 672 hourly readings and a year needs twelve months. This is the right rule, but it means a partial 2026 is simply absent rather than estimated.</td>
+      </tr>
+      <tr>
+        <td><b>Local mode, not a cluster</b></td>
+        <td>The MapReduce and Hive code is written in cluster-ready form, and the Hive file contains the table definitions a cluster needs, but everything ran on one 8-core laptop. The distributed behaviour is demonstrated by the 1-core to 8-core scaling, not by a real multi-machine run.</td>
+      </tr>
+      <tr>
+        <td><b>The benchmark's scale</b></td>
+        <td>The timings in Section 10 were measured on a 32-district, 24.1-million-row run, not the final 38-district archive. The ranking between engines is unaffected, but the absolute seconds would be about 19% higher today.</td>
+      </tr>
+      <tr>
+        <td><b>Rainfall forecasting</b></td>
+        <td>Reported as a failure, not a feature. See Section 9.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ========================================================== 15 RUN -->
+<section class="sec">
+  <h2><span class="n">15</span>How to run it</h2>
+
+  <h3>On this machine</h3>
+<pre>python -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+
+.venv\Scripts\python src/fetch_tn.py            # download, resumable
+.venv\Scripts\python src/fetch_tn.py --combine  # merge the chunks per district
+.venv\Scripts\python run_all.py                 # the whole pipeline</pre>
+  <p>
+    Requires Python 3.10 or later and Java 17 &mdash; Spark 3.5 does not support Java 25,
+    so <code>src/common.py</code> points <code>JAVA_HOME</code> at an installed JDK 17
+    when it finds one. A full run takes roughly nine minutes on eight cores, or seven with
+    <code>--skip-benchmark</code>. Results land in <code>output/tables/*.csv</code> and
+    <code>output/charts/*.png</code>.
+  </p>
+
+  <h3>On a real Hadoop cluster</h3>
+  <p>Only the paths change. The mapper, reducer and HiveQL files are unmodified.</p>
+<pre># 1. Put the archive on HDFS
+hdfs dfs -mkdir -p /tn/raw
+hdfs dfs -put data_tn/raw/*.csv /tn/raw/
+
+# 2. MapReduce through Hadoop Streaming - the same two Python scripts
+hadoop jar $HADOOP_HOME/share/hadoop/tools/lib/hadoop-streaming-*.jar \
+  -files mapreduce/tn_district_monthly_mapper.py,mapreduce/tn_district_monthly_reducer.py \
+  -mapper  "python3 tn_district_monthly_mapper.py" \
+  -reducer "python3 tn_district_monthly_reducer.py" \
+  -input /tn/raw -output /tn/out/monthly
+
+# 3. Hive: run section A of the .hql for the tables, then the queries
+hive -f hive/tn_climate_queries.hql
+
+# 4. Spark on YARN
+spark-submit --master yarn src/trends_tn.py</pre>
+
+  <h3>The published dashboard</h3>
+  <p>
+    Pushing to <code>main</code> triggers the <code>deploy-dashboard</code> workflow,
+    which publishes <code>frontend/</code> to GitHub Pages at
+    <span class="mono">elmerson.me/climate-trends-bigdata</span>. The
+    <code>stations</code> workflow refreshes the fallback snapshot twice a day. Rebuilding
+    the page locally after changing the template is one command:
+    <code>python frontend/build.py</code>.
+  </p>
+</section>
+
+<!-- ========================================================= 16 VIVA -->
+<section class="sec">
+  <h2><span class="n">16</span>Questions a judge may ask</h2>
+
+  <table>
+    <thead><tr><th style="width:62mm">Question</th><th>Answer</th></tr></thead>
+    <tbody>
+      <tr><td>Is 942 MB really "big data"?</td><td>It is past what a spreadsheet can open &mdash; 28.6 million rows against Excel's one million limit &mdash; and the same code runs unchanged on a cluster. More importantly, the benchmark in Section 10 measures exactly where the distributed tools start to pay off, instead of assuming it.</td></tr>
+      <tr><td>Is this measured data or model output?</td><td>Model output constrained by observations &mdash; ERA5 reanalysis. That is why the dashboard also shows real airport thermometer readings beside it, so the difference is visible rather than hidden.</td></tr>
+      <tr><td>Why not use IMD data?</td><td>IMD's API is free but gated: it requires an IP whitelisting request or an issued key, and all three endpoints returned 401 when tested. A static site has no fixed IP to whitelist. Applying through IMD's request form is listed as future work.</td></tr>
+      <tr><td>Why does your temperature differ from Google?</td><td>Three different kinds of number. Google blends stations, models and radar; our archive value is a grid average; the airport value is a single thermometer. Section 12 measures all three at the same minute for four cities.</td></tr>
+      <tr><td>Where exactly is MapReduce used?</td><td>Stage 3a, turning 28.6 million hourly rows into 39,216 monthly rows, with the district recovered from the input file name and totals combined inside each mapper. Spark computes the same table independently and both produce 39,216 identical rows.</td></tr>
+      <tr><td>Why write the aggregation twice?</td><td>To cross-check it, and because they demonstrate different things: MapReduce shows the mechanism, Hive shows that the same question can be asked in SQL by someone who does not write Spark.</td></tr>
+      <tr><td>What is one row of your data?</td><td>One district, one hour, four measurements: temperature, humidity, rainfall and wind speed.</td></tr>
+      <tr><td>How much data is missing?</td><td>190 rows of temperature out of 28.6 million &mdash; 0.00066% &mdash; and every one of them is in 1940. Rainfall is missing in 456 rows, also all in 1940.</td></tr>
+      <tr><td>Did you fill the gaps?</td><td>No. Rows with no temperature were dropped. Filling one in would invent a measurement that was never taken; at 0.0007% there is nothing to gain by doing so.</td></tr>
+      <tr><td>Why 672 hours for a month?</td><td>672 = 28 &times; 24, the shortest complete month. Below that a monthly mean is an average of whichever hours survived, not an average of the month.</td></tr>
+      <tr><td>Why 1961&ndash;1990 as the baseline?</td><td>It is the climate normal used by the World Meteorological Organization and the India Meteorological Department, so the anomalies here are directly comparable with published figures.</td></tr>
+      <tr><td>Your district trends have low R&sup2;. Is the trend real?</td><td>Yes, but it is a slow signal inside a noisy series: weather varies far more year to year than the trend moves. That is why the strongest evidence offered is not a single slope but the count &mdash; 26 of 38 districts set their hottest month in 2010 or later.</td></tr>
+      <tr><td>Why does one district show cooling?</td><td>The Nilgiris slope is &minus;0.11 with R&sup2; of 0.003, which is statistically indistinguishable from no trend. It is reported as computed rather than removed.</td></tr>
+      <tr><td>Can you predict next summer?</td><td>Not for a particular day. Beyond about a fortnight the honest answer is the long-run normal for that date, and the dashboard labels it as such. The seasonal ARIMA does project monthly means 24 months ahead with a holdout error of 0.61&nbsp;&deg;C.</td></tr>
+      <tr><td>Why is the rainfall forecast on the site if it does not work?</td><td>Because showing that monthly rainfall is not predictable at this scale &mdash; with the error printed and the impossible negative bound explained &mdash; is itself a result.</td></tr>
+      <tr><td>What would you do next?</td><td>Apply to IMD for station data to validate the reanalysis; add more points per district instead of one; and run the pipeline on a real multi-node cluster to replace the single-machine scaling argument with a measured one.</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- =================================================== 17 REFERENCES -->
+<section class="sec">
+  <h2><span class="n">17</span>References and credits</h2>
+
+  <h3>Papers</h3>
+  <ol>
+    <li>
+      Rohde, R. <i>et al.</i> (2013). <b>A New Estimate of the Average Earth Surface Land
+      Temperature Spanning 1753 to 2011.</b> <i>Geoinformatics &amp; Geostatistics: An
+      Overview</i>, 1(1). &mdash; the method behind gridded surface temperature estimates,
+      and the reason this project treats each value as an area average rather than a
+      point reading.
+    </li>
+    <li>
+      Radhika, S., Gouda, K. C. and Sathish Kumar, D. (2022). <b>Novel Approach for
+      Spatiotemporal Weather Data Analysis.</b> <i>International Journal of Advanced
+      Computer Science and Applications</i>, 13(7). &mdash; the seasonal ARIMA method used
+      in Section 9. This project independently selected the same model order the paper
+      reports.
+    </li>
+    <li>
+      Wu, S. (2016). <b>Decision Analysis of the Weather Log by Hadoop.</b> &mdash; the
+      MapReduce pattern for aggregating weather logs, including combining inside the
+      mapper, which Section 5 applies.
+    </li>
+  </ol>
+
+  <h3>Data sources</h3>
+  <table class="tight">
+    <thead><tr><th style="width:52mm">Source</th><th>Used for</th><th style="width:26mm">Licence</th></tr></thead>
+    <tbody>
+      <tr><td>Open-Meteo Historical Weather API (ERA5, ECMWF / Copernicus)</td><td>The 86-year hourly archive</td><td>CC BY 4.0</td></tr>
+      <tr><td>Open-Meteo Forecast API</td><td>Live conditions and the 16-day forecast</td><td>CC BY 4.0</td></tr>
+      <tr><td>Iowa Environmental Mesonet, Iowa State University</td><td>Live airport METAR observations</td><td>Public, no key</td></tr>
+      <tr><td>aviationweather.gov (NOAA / FAA)</td><td>The fallback station snapshot</td><td>US public domain</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Software</h3>
+  <p>
+    Apache Spark 3.5.3 (PySpark), Hadoop Streaming, Apache Hive (HiveQL, executed through
+    Spark SQL), Python 3.10, pandas, NumPy, statsmodels, Matplotlib, Chart.js 4.4.1,
+    GitHub Actions and GitHub Pages.
+  </p>
+
+  <h3>Author</h3>
+  <p>
+    <b>Elmerson R</b> &mdash; M.E. Computer Science and Engineering,
+    Big Data Analytics and Management Laboratory.<br>
+    Dashboard: <span class="mono">elmerson.me/climate-trends-bigdata</span><br>
+    Document generated from the project's own result tables; every figure in it is
+    reproducible by running <code>run_all.py</code>.
+  </p>
+</section>
+
+</body>
+</html>
