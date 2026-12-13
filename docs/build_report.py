@@ -11,7 +11,7 @@ from pathlib import Path
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -21,6 +21,7 @@ import json
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 CHARTS = ROOT / "output" / "charts"
+LOGOS = HERE / "logos"
 SHOTS = HERE / "screenshots"
 OUT = HERE / "Project_Report.docx"
 
@@ -35,7 +36,7 @@ def pg(key):
 
 # ---- details to confirm before submitting -------------------------------
 STUDENT = "ELMERSON R"
-REGISTER = "«REGISTER NUMBER»"
+REGISTER = "2651006"
 COURSE = "23CT20E"
 TITLE = ("Tamil Nadu Climate Explorer: A Hadoop MapReduce, Hive and Spark "
          "Based Climate Trend Analysis and Weather Intelligence System")
@@ -56,10 +57,12 @@ def style_document(doc):
     rpr = normal.element.get_or_add_rPr().get_or_add_rFonts()
     rpr.set(qn("w:eastAsia"), BODY_FONT)
     for section in doc.sections:
-        section.top_margin = Inches(1)
-        section.bottom_margin = Inches(1)
-        section.left_margin = Inches(1.25)
-        section.right_margin = Inches(1)
+        section.page_width = Inches(8.5)        # US Letter, as the template uses
+        section.page_height = Inches(11)
+        section.top_margin = Inches(0.9)
+        section.bottom_margin = Inches(0.9)
+        section.left_margin = Inches(1.1)
+        section.right_margin = Inches(1.0)
 
 
 def page_number_footer(section):
@@ -77,6 +80,18 @@ def page_number_footer(section):
         run._r.append(el)
     run.font.name = BODY_FONT
     run.font.size = Pt(11)
+
+
+def number_format(section, fmt, start=1):
+    """Front matter is numbered i, ii, iii and the body 1, 2, 3, which is
+    what the department's template does."""
+    pr = section._sectPr
+    for existing in pr.findall(qn('w:pgNumType')):
+        pr.remove(existing)
+    el = OxmlElement('w:pgNumType')
+    el.set(qn('w:fmt'), fmt)
+    el.set(qn('w:start'), str(start))
+    pr.append(el)
 
 
 def para(doc, text="", size=12, bold=False, italic=False, align=None,
@@ -203,63 +218,101 @@ def figure(doc, path, caption, width=6.0, break_before=False, max_height=6.4):
 
 # =========================================================== front matter
 def front_matter(doc):
-    para(doc, "Submitted By", size=13, align=WD_ALIGN_PARAGRAPH.CENTER, space_before=60)
-    para(doc, f"{STUDENT}  ({REGISTER})", size=14, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=24)
-    para(doc, f"{COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT LABORATORY",
-         size=13, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
-    para(doc, "MINI PROJECT REPORT", size=15, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=20)
-    para(doc, TITLE, size=13, bold=True, italic=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=24)
-    para(doc, "In partial fulfillment for the award of the degree", size=12,
+    """Title page and certificate, laid out to match the department's template:
+    the college crest, the project title and the Anna University crest in one band
+    across the top, then the same lines in the same order."""
+    band = doc.add_table(rows=1, cols=3)
+    band.alignment = WD_TABLE_ALIGNMENT.CENTER
+    band.autofit = False
+    left, mid, right = band.rows[0].cells
+    for cell, width in ((left, 1.2), (mid, 3.8), (right, 1.3)):
+        cell.width = Inches(width)
+    left.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.LEFT
+    left.paragraphs[0].add_run().add_picture(str(LOGOS / 'nec.jpg'), height=Inches(1.45))
+    right.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    right.paragraphs[0].add_run().add_picture(
+        str(LOGOS / 'anna_university.jpg'), height=Inches(1.26))
+    tp = mid.paragraphs[0]
+    tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    trun = tp.add_run(TITLE)
+    trun.font.name = BODY_FONT
+    trun.font.size = Pt(14)
+    trun.bold = True
+
+    para(doc, 'Submitted By', size=17, bold=True,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_before=26, space_after=6)
+    para(doc, f'{STUDENT}  ({REGISTER})', size=19, bold=True,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=22)
+    para(doc, f'{COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT LABORATORY',
+         size=16, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
+    para(doc, 'MINI PROJECT REPORT', size=19, bold=True,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=26)
+    para(doc, 'In partial fulfillment for the award of the degree', size=19,
+         italic=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
+    para(doc, 'OF', size=19, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+         space_after=10)
+    para(doc, 'MASTER OF ENGINEERING IN', size=19, bold=True,
          align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
-    para(doc, "OF", size=12, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
-    para(doc, "MASTER OF ENGINEERING IN COMPUTER SCIENCE AND ENGINEERING",
-         size=13, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=28)
-    para(doc, "ANNA UNIVERSITY, CHENNAI", size=13, bold=True,
+    para(doc, 'COMPUTER SCIENCE AND ENGINEERING', size=19, bold=True,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=26)
+    para(doc, 'ANNA UNIVERSITY, CHENNAI', size=19, bold=True,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
+    para(doc, 'NATIONAL ENGINEERING COLLEGE, KOVILPATTI', size=19, bold=True,
          align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
-    para(doc, "NATIONAL ENGINEERING COLLEGE, KOVILPATTI", size=13, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
-    para(doc, "(An Autonomous Institution)", size=12,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=24)
-    para(doc, MONTH_YEAR, size=13, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
+    para(doc, '(An Autonomous Institution)', size=21, bold=True,
+         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=22)
+    para(doc, MONTH_YEAR, size=21, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
 
     # ---------------------------------------------------------- certificate
-    heading(doc, "Certificate")
-    body(doc, f'This report titled \u201c{TITLE}\u201d is the bonafide work of '
-              f'\u201c{STUDENT} ({REGISTER})\u201d, who successfully carried out the '
-              f'Experiential Learning work under my supervision.')
-    para(doc, space_after=36)
+    heading(doc, 'Certificate')
     p = doc.add_paragraph()
-    p.paragraph_format.space_after = Pt(2)
-    run = p.add_run("Place: K.R Nagar, Kovilpatti")
-    run.font.name = BODY_FONT
-    run.add_tab(); run.add_tab(); run.add_tab(); run.add_tab()
-    run2 = p.add_run("Course Instructor")
-    run2.font.name = BODY_FONT
-    run2.bold = True
-    p2 = doc.add_paragraph()
-    run = p2.add_run(f"Date: {CERT_DATE}")
-    run.font.name = BODY_FONT
-    run.add_tab(); run.add_tab(); run.add_tab(); run.add_tab(); run.add_tab()
-    run2 = p2.add_run(INSTRUCTOR)
-    run2.font.name = BODY_FONT
-    para(doc, "Assistant Professor, Department of CSE,", size=12,
-         align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=0)
-    para(doc, "National Engineering College, Kovilpatti.", size=12,
-         align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=40)
-    body(doc, f"Submitted to {COURSE} - BIG DATA ANALYTICS AND MANAGEMENT LABORATORY "
-              f"viva voce examination held on ____________________________")
-    para(doc, space_after=36)
-    p3 = doc.add_paragraph()
-    run = p3.add_run("Internal Examiner")
-    run.font.name = BODY_FONT
-    run.bold = True
-    run.add_tab(); run.add_tab(); run.add_tab(); run.add_tab()
-    run2 = p3.add_run("Co-Examiner")
-    run2.font.name = BODY_FONT
-    run2.bold = True
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    p.paragraph_format.space_before = Pt(18)
+    p.paragraph_format.line_spacing = 1.5
+    for text, bold in ((' This report titled ', False), (f'\u201c{TITLE}\u201d', True),
+                       (' is the bonafide work of ', False),
+                       (f'\u201c{STUDENT.title()} ({REGISTER})\u201d', True),
+                       (', who successfully carried out the Experiential Learning '
+                        'work under my supervision.', False)):
+        run = p.add_run(text)
+        run.font.name = BODY_FONT
+        run.font.size = Pt(16)
+        run.bold = bold
+
+    def two_col(leftt, rightt, left_bold=False, right_bold=False, space=6):
+        row = doc.add_paragraph()
+        row.paragraph_format.space_after = Pt(space)
+        row.paragraph_format.tab_stops.add_tab_stop(
+            Inches(6.4), WD_TAB_ALIGNMENT.RIGHT)
+        a = row.add_run(leftt)
+        a.font.name = BODY_FONT
+        a.font.size = Pt(16)
+        a.bold = left_bold
+        a.add_tab()
+        b = row.add_run(rightt)
+        b.font.name = BODY_FONT
+        b.font.size = Pt(16)
+        b.bold = right_bold
+        return row
+
+    para(doc, space_after=30)
+    two_col('Place: K.R Nagar, KovilPatti', 'Course Instructor',
+            left_bold=True, right_bold=True, space=4)
+    two_col(f'Date: {CERT_DATE}', INSTRUCTOR, left_bold=True, space=2)
+    para(doc, 'Assistant Professor, Department of CSE,', size=16,
+         align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=2)
+    para(doc, 'National Engineering College, Kovilpatti.', size=16,
+         align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=36)
+    cp = doc.add_paragraph()
+    cp.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    cp.paragraph_format.line_spacing = 1.5
+    crun = cp.add_run(
+        f'Submitted to {COURSE} - BIG DATA ANALYTICS AND MANAGEMENT LABORATORY '
+        f'viva voice examination held on ____________________________')
+    crun.font.name = BODY_FONT
+    crun.font.size = Pt(16)
+    para(doc, space_after=40)
+    two_col('Internal Examiner', 'Co-Examiner', left_bold=True, right_bold=True)
 
     # ------------------------------------------------------------- abstract
     heading(doc, "Abstract")
@@ -351,7 +404,7 @@ def front_matter(doc):
 
 # ============================================================== section 1
 def introduction(doc):
-    heading(doc, "1. Introduction")
+    heading(doc, "1. Introduction", new_page=False)
     body(doc,
          "Weather affects farming, water supply, electricity demand and public health in "
          "Tamil Nadu every single day. Over long periods the weather also changes, and "
@@ -1288,9 +1341,20 @@ def references(doc):
 def main():
     doc = Document()
     style_document(doc)
-    page_number_footer(doc.sections[0])
 
     front_matter(doc)
+
+    # The body starts a new section so that it can restart at page 1.
+    body_section = doc.add_section(WD_SECTION.NEW_PAGE)
+    style_document(doc)
+    number_format(doc.sections[0], "lowerRoman", 1)
+    number_format(body_section, "decimal", 1)
+    # Unlink first: a linked footer is the previous section's own footer, so
+    # adding the field to both would print the page number twice.
+    body_section.footer.is_linked_to_previous = False
+    for section in doc.sections:
+        page_number_footer(section)
+
     introduction(doc)
     modules(doc)
     data_flow(doc)

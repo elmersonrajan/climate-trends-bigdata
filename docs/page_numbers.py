@@ -41,7 +41,18 @@ def main():
             if name in text.upper():
                 found.setdefault(name, i)
 
-    OUT.write_text(json.dumps(found, indent=2), encoding="utf-8")
+    # The report numbers its front matter i, ii, iii and restarts the body at 1,
+    # so the recorded numbers have to be expressed the same way.
+    front = {"CERTIFICATE", "ABSTRACT", "LIST OF FIGURES", "LIST OF TABLES",
+             "TABLE OF CONTENTS"}
+    front_pages = max((v for k, v in found.items() if k in front), default=0)
+    roman = ["", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"]
+    shown = {}
+    for key, page in found.items():
+        shown[key] = roman[page] if key in front else str(page - front_pages)
+
+    OUT.write_text(json.dumps(shown, indent=2), encoding="utf-8")
+    found = shown
     print(f"wrote {OUT}  ({len(found)} entries)")
     for key in SECTIONS:
         print(f"  {key:<30} page {found.get(key, '-')}")
