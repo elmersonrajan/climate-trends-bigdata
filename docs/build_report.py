@@ -11,7 +11,9 @@ from pathlib import Path
 from docx import Document
 from docx.enum.section import WD_SECTION
 from docx.enum.table import WD_TABLE_ALIGNMENT
-from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_TAB_ALIGNMENT
+from docx.enum.text import (WD_ALIGN_PARAGRAPH, WD_LINE_SPACING,
+                            WD_TAB_ALIGNMENT)
+from docx.enum.table import WD_ALIGN_VERTICAL
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 from docx.shared import Inches, Pt, RGBColor
@@ -27,6 +29,16 @@ OUT = HERE / "Project_Report.docx"
 
 # Page numbers recorded from the previous PDF export, so the contents pages are
 # real rather than blank. Regenerate with docs/page_numbers.py after a rebuild.
+_LAYOUT = HERE / "_layout.json"
+NUDGE = json.loads(_LAYOUT.read_text(encoding="utf-8")) if _LAYOUT.exists() else {}
+
+
+def space(key, points):
+    """Measured gap for a line of the title page, plus any correction the
+    calibrator has worked out for it."""
+    return points + NUDGE.get(key, 0)
+
+
 _PM = HERE / "_page_numbers.json"
 PAGEMAP = json.loads(_PM.read_text(encoding="utf-8")) if _PM.exists() else {}
 
@@ -41,7 +53,7 @@ COURSE = "23CT20E"
 TITLE = ("Tamil Nadu Climate Explorer: A Hadoop MapReduce, Hive and Spark "
          "Based Climate Trend Analysis and Weather Intelligence System")
 INSTRUCTOR = "Mr. Vijaya Kumar, M.E"
-CERT_DATE = "«DATE»"
+CERT_DATE = ""        # left blank to be written in by hand
 MONTH_YEAR = "DEC 2026"
 
 BODY_FONT = "Times New Roman"
@@ -59,10 +71,11 @@ def style_document(doc):
     for section in doc.sections:
         section.page_width = Inches(8.5)        # US Letter, as the template uses
         section.page_height = Inches(11)
-        section.top_margin = Inches(0.9)
-        section.bottom_margin = Inches(0.9)
-        section.left_margin = Inches(1.1)
+        section.top_margin = Inches(1.0)        # measured from the template
+        section.bottom_margin = Inches(1.0)
+        section.left_margin = Inches(1.0)
         section.right_margin = Inches(1.0)
+        section.footer_distance = Inches(0.25)
 
 
 def page_number_footer(section):
@@ -79,7 +92,17 @@ def page_number_footer(section):
             el.text = text
         run._r.append(el)
     run.font.name = BODY_FONT
-    run.font.size = Pt(11)
+    run.font.size = Pt(10)
+
+
+def exact(p, points, before=0):
+    """Fix the baseline-to-baseline distance, so the page matches the template."""
+    pf = p.paragraph_format
+    pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+    pf.line_spacing = Pt(points)
+    pf.space_before = Pt(before)
+    pf.space_after = Pt(0)
+    return p
 
 
 def number_format(section, fmt, start=1):
@@ -166,9 +189,24 @@ def code(doc, lines):
         run.font.size = Pt(10)
 
 
+def no_borders(t):
+    """The report's tables are set without rules, as asked."""
+    pr = t._tbl.tblPr
+    for existing in pr.findall(qn("w:tblBorders")):
+        pr.remove(existing)
+    borders = OxmlElement("w:tblBorders")
+    for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+        el = OxmlElement(f"w:{edge}")
+        el.set(qn("w:val"), "none")
+        el.set(qn("w:sz"), "0")
+        el.set(qn("w:space"), "0")
+        borders.append(el)
+    pr.append(borders)
+
+
 def table(doc, headers, rows, widths=None, caption=None, font=10.5):
     t = doc.add_table(rows=1, cols=len(headers))
-    t.style = "Table Grid"
+    no_borders(t)                      # the report's tables are set without rules
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     for i, text in enumerate(headers):
         cell = t.rows[0].cells[i]
@@ -218,101 +256,118 @@ def figure(doc, path, caption, width=6.0, break_before=False, max_height=6.4):
 
 # =========================================================== front matter
 def front_matter(doc):
-    """Title page and certificate, laid out to match the department's template:
-    the college crest, the project title and the Anna University crest in one band
-    across the top, then the same lines in the same order."""
+    """Title page and certificate, reproduced from the template: the crests and
+    the title in one band across the top, then the same lines at the same sizes
+    and the same gaps. The numbers are baseline distances measured from it."""
     band = doc.add_table(rows=1, cols=3)
-    band.alignment = WD_TABLE_ALIGNMENT.CENTER
+    no_borders(band)
     band.autofit = False
     left, mid, right = band.rows[0].cells
-    for cell, width in ((left, 1.2), (mid, 3.8), (right, 1.3)):
+    for cell, width in ((left, 1.17), (mid, 3.75), (right, 1.56)):
         cell.width = Inches(width)
-    left.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.LEFT
-    left.paragraphs[0].add_run().add_picture(str(LOGOS / 'nec.jpg'), height=Inches(1.45))
-    right.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.RIGHT
-    right.paragraphs[0].add_run().add_picture(
-        str(LOGOS / 'anna_university.jpg'), height=Inches(1.26))
+        cell.vertical_alignment = WD_ALIGN_VERTICAL.BOTTOM
+    lp = left.paragraphs[0]
+    lp.paragraph_format.space_after = Pt(0)
+    lp.add_run().add_picture(str(LOGOS / 'nec.jpg'), height=Inches(1.44))
+    rp = right.paragraphs[0]
+    rp.paragraph_format.space_after = Pt(0)
+    rp.add_run().add_picture(str(LOGOS / 'anna_university.jpg'), height=Inches(1.26))
     tp = mid.paragraphs[0]
     tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    tp.paragraph_format.space_after = Pt(0)
     trun = tp.add_run(TITLE)
     trun.font.name = BODY_FONT
     trun.font.size = Pt(14)
     trun.bold = True
 
-    para(doc, 'Submitted By', size=17, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_before=26, space_after=6)
-    para(doc, f'{STUDENT}  ({REGISTER})', size=19, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=22)
-    para(doc, f'{COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT LABORATORY',
-         size=16, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
-    para(doc, 'MINI PROJECT REPORT', size=19, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=26)
-    para(doc, 'In partial fulfillment for the award of the degree', size=19,
-         italic=True, align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
-    para(doc, 'OF', size=19, italic=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-         space_after=10)
-    para(doc, 'MASTER OF ENGINEERING IN', size=19, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=2)
-    para(doc, 'COMPUTER SCIENCE AND ENGINEERING', size=19, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=26)
-    para(doc, 'ANNA UNIVERSITY, CHENNAI', size=19, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
-    para(doc, 'NATIONAL ENGINEERING COLLEGE, KOVILPATTI', size=19, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=4)
-    para(doc, '(An Autonomous Institution)', size=21, bold=True,
-         align=WD_ALIGN_PARAGRAPH.CENTER, space_after=22)
-    para(doc, MONTH_YEAR, size=21, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
+    # (id, text, size, bold, italic, gap above this line's baseline)
+    lines = [
+        ('submitted_by', 'Submitted By', 13, True, False, 70),
+        ('student', f'{STUDENT}  ({REGISTER})', 14, True, False, 31),
+        ('course', f'{COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT LABORATORY',
+         12, True, False, 33),
+        ('mini_project', 'MINI PROJECT REPORT', 14, True, False, 60),
+        ('fulfillment', 'In partial fulfillment for the award of the degree',
+         14, False, True, 64),
+        ('of', 'OF', 14, False, True, 59),
+        ('master', 'MASTER OF ENGINEERING IN', 14, True, False, 34),
+        ('cse', 'COMPUTER SCIENCE AND ENGINEERING', 14, True, False, 28),
+        ('anna', 'ANNA UNIVERSITY, CHENNAI', 14, True, False, 57),
+        ('nec', 'NATIONAL ENGINEERING COLLEGE, KOVILPATTI', 14, True, False, 28),
+        ('autonomous', '(An Autonomous Institution)', 16, True, False, 29),
+        ('month', MONTH_YEAR, 16, True, False, 30),
+    ]
+    for key, text, size, bold, italic, gap in lines:
+        p = para(doc, text, size=size, bold=bold, italic=italic,
+                 align=WD_ALIGN_PARAGRAPH.CENTER)
+        exact(p, space(key, gap))
 
     # ---------------------------------------------------------- certificate
-    heading(doc, 'Certificate')
+    h = heading(doc, 'Certificate')
+    h.runs[0].font.size = Pt(16)
+    h.paragraph_format.space_after = Pt(space('cert_body', 24))
+
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    p.paragraph_format.space_before = Pt(18)
-    p.paragraph_format.line_spacing = 1.5
+    exact(p, 21, before=0)   # body lines sit 21 pt apart
     for text, bold in ((' This report titled ', False), (f'\u201c{TITLE}\u201d', True),
                        (' is the bonafide work of ', False),
-                       (f'\u201c{STUDENT.title()} ({REGISTER})\u201d', True),
+                       (f'\u201c {STUDENT.title()} ({REGISTER}) \u201d', True),
                        (', who successfully carried out the Experiential Learning '
                         'work under my supervision.', False)):
         run = p.add_run(text)
         run.font.name = BODY_FONT
-        run.font.size = Pt(16)
+        run.font.size = Pt(12)
         run.bold = bold
 
-    def two_col(leftt, rightt, left_bold=False, right_bold=False, space=6):
+    def two_col(leftt, rightt, gap, left_bold=False, right_bold=False):
         row = doc.add_paragraph()
-        row.paragraph_format.space_after = Pt(space)
+        exact(row, gap)
         row.paragraph_format.tab_stops.add_tab_stop(
-            Inches(6.4), WD_TAB_ALIGNMENT.RIGHT)
+            Inches(3.81), WD_TAB_ALIGNMENT.LEFT)
         a = row.add_run(leftt)
         a.font.name = BODY_FONT
-        a.font.size = Pt(16)
+        a.font.size = Pt(12)
         a.bold = left_bold
         a.add_tab()
         b = row.add_run(rightt)
         b.font.name = BODY_FONT
-        b.font.size = Pt(16)
+        b.font.size = Pt(12)
         b.bold = right_bold
         return row
 
-    para(doc, space_after=30)
-    two_col('Place: K.R Nagar, KovilPatti', 'Course Instructor',
-            left_bold=True, right_bold=True, space=4)
-    two_col(f'Date: {CERT_DATE}', INSTRUCTOR, left_bold=True, space=2)
-    para(doc, 'Assistant Professor, Department of CSE,', size=16,
-         align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=2)
-    para(doc, 'National Engineering College, Kovilpatti.', size=16,
-         align=WD_ALIGN_PARAGRAPH.RIGHT, space_after=36)
-    cp = doc.add_paragraph()
-    cp.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    cp.paragraph_format.line_spacing = 1.5
-    crun = cp.add_run(
+    def plain(text, gap, indent=3.81):
+        row = doc.add_paragraph()
+        exact(row, gap)
+        row.paragraph_format.left_indent = Inches(indent)
+        run = row.add_run(text)
+        run.font.name = BODY_FONT
+        run.font.size = Pt(12)
+        return row
+
+    two_col('Place: K.R Nagar KovilPatti', 'Course Instructor',
+            space('place', 42), left_bold=True, right_bold=True)
+    two_col(f'Date: {CERT_DATE}', INSTRUCTOR, space('date', 32), left_bold=True)
+    plain('Assistant Professor,', space('asst', 16))
+    plain('Department of CSE,', space('dept', 16))
+    plain('National Engineering College, Kovilpatti.', space('college', 15), indent=3.6)
+
+    sp = doc.add_paragraph()
+    exact(sp, 16, before=space('submitted_to', 72))
+    srun = sp.add_run(
         f'Submitted to {COURSE} - BIG DATA ANALYTICS AND MANAGEMENT LABORATORY '
-        f'viva voice examination held on ____________________________')
-    crun.font.name = BODY_FONT
-    crun.font.size = Pt(16)
-    para(doc, space_after=40)
-    two_col('Internal Examiner', 'Co-Examiner', left_bold=True, right_bold=True)
+        f'viva voice examination held on')
+    srun.font.name = BODY_FONT
+    srun.font.size = Pt(12)
+
+    up = doc.add_paragraph()
+    exact(up, space('underscores', 31))
+    urun = up.add_run('____________________________')
+    urun.font.name = BODY_FONT
+    urun.font.size = Pt(12)
+
+    two_col('Internal Examiner', 'Co- Examiner', 14, left_bold=False,
+            right_bold=False).paragraph_format.space_before = Pt(space('examiners', 208))
 
     # ------------------------------------------------------------- abstract
     heading(doc, "Abstract")
