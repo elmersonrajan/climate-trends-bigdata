@@ -23,28 +23,32 @@ PDF = HERE / "Project_Report.pdf"
 LAYOUT = HERE / "_layout.json"
 PYTHON = ROOT / ".venv" / "Scripts" / "python.exe"
 
-# Baselines measured from the department's sample, in PDF points from the
-# bottom of a 792 pt page. The key is the line's id in build_report.py.
+# Baselines measured from the department's format, in PDF points from the
+# bottom of an A4 page (841.89 pt tall). The key is the line's id in
+# build_report.py.
 TARGET = {
-    1: [("submitted_by", 544), ("student", 513), ("course", 480),
-        ("mini_project", 420), ("fulfillment", 356), ("of", 297),
-        ("master", 263), ("cse", 235), ("anna", 178), ("nec", 150),
-        ("autonomous", 121), ("month", 91)],
-    2: [("cert_body", 660), ("place", 553), ("date", 521), ("asst", 505),
-        ("dept", 489), ("college", 474), ("submitted_to", 386),
-        ("underscores", 339), ("examiners", 117)],
+    1: [("submitted_by", 536), ("student", 505), ("course", 475),
+        ("course2", 456), ("experiential", 394), ("fulfillment", 332),
+        ("of", 299), ("master", 262), ("cse", 239), ("anna", 197),
+        ("nec", 174), ("autonomous", 152), ("month", 112)],
+    2: [("cert_body", 712), ("place", 550), ("instructor", 513), ("asst", 495),
+        ("dept", 477), ("college", 459), ("submitted_to", 360),
+        ("examiners", 76)],
 }
 
 # The text that identifies each line when reading our own PDF back.
 MATCH = {
-    "submitted_by": "Submitted By", "student": "ELMERSON", "course": "23CT20E",
-    "mini_project": "MINI PROJECT", "fulfillment": "In partial", "of": "OF",
-    "master": "MASTER OF", "cse": "COMPUTER SCIENCE", "anna": "ANNA UNIVERSITY",
-    "nec": "NATIONAL ENGINEERING", "autonomous": "Autonomous", "month": "DEC",
-    "cert_body": "This report titled", "place": "Place:", "date": "Date:",
-    "asst": "Assistant Professor", "dept": "Department of CSE",
-    "college": "National Engineering College,", "submitted_to": "Submitted to",
-    "underscores": "______", "examiners": "Internal Examiner",
+    "submitted_by": "Submitted By", "student": "ELMERSON",
+    "course": "BIG DATA ANALYTICS", "course2": "LABORATORY",
+    "experiential": "EXPERIENTIAL LEARNING", "fulfillment": "In partial",
+    "of": "OF", "master": "MASTER OF", "cse": "COMPUTER SCIENCE",
+    "anna": "ANNA UNIVERSITY", "nec": "NATIONAL ENGINEERING COLLEGE, K",
+    "autonomous": "Autonomous", "month": "DECEMBER",
+    "cert_body": "This report titled", "place": "Place:",
+    "instructor": "Vijaya Kumar", "asst": "Assistant Professor",
+    "dept": "Department of CSE",
+    "college": "National Engineering College, Kovilpatti",
+    "submitted_to": "Submitted to", "examiners": "Internal Examiner",
 }
 
 
