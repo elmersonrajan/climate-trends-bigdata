@@ -64,6 +64,11 @@ BODY_FONT = "Times New Roman"
 PAGE_W, PAGE_H = 8.27, 11.69
 MARGIN = 1.0
 TEXT_W = PAGE_W - 2 * MARGIN          # 6.27 in
+# The college crest is square. It is set larger than the university seal
+# because the square includes the motto and the ESTD line below the gear, so
+# the gear itself has to be bigger for the two marks to read the same weight.
+NEC_SIDE = 1.42
+ANNA_HIGH = 1.05
 
 
 # ----------------------------------------------------------------- helpers
@@ -304,19 +309,22 @@ def title_page(doc):
     no_borders(band)
     band.autofit = False
     left, mid, right = band.rows[0].cells
-    for cell, width in ((left, 1.22), (mid, 3.75), (right, 1.30)):
+    # The college crest is square, so its column is as wide as it is tall.
+    for cell, width in ((left, NEC_SIDE + 0.02), (mid, 3.75),
+                        (right, TEXT_W - 3.75 - NEC_SIDE - 0.02)):
         cell.width = Inches(width)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.BOTTOM
     lp = left.paragraphs[0]
     lp.paragraph_format.space_after = Pt(0)
-    lp.paragraph_format.left_indent = Inches(0.07)
-    lp.add_run().add_picture(str(LOGOS / 'nec.jpg'), height=Inches(1.57))
+    lp.add_run().add_picture(str(LOGOS / 'nec.png'), height=Inches(NEC_SIDE))
     rp = right.paragraphs[0]
     rp.alignment = WD_ALIGN_PARAGRAPH.RIGHT
     rp.paragraph_format.space_after = Pt(0)
-    rp.add_run().add_picture(str(LOGOS / 'anna_university.jpg'), height=Inches(1.15))
-    # The university crest sits a little higher than the college crest.
-    exact(right.add_paragraph(), 15.3)
+    rp.add_run().add_picture(str(LOGOS / 'anna_university.jpg'),
+                             height=Inches(ANNA_HIGH))
+    # Lift the university seal so the two sit optically level, since the
+    # square college crest is the taller of the two.
+    exact(right.add_paragraph(), round((NEC_SIDE - ANNA_HIGH) * 72 / 2, 1))
     tp = mid.paragraphs[0]
     tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tp.paragraph_format.space_after = Pt(0)
