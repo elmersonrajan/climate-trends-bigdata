@@ -24,9 +24,9 @@ INK = RGBColor(0, 0, 0)
 
 STUDENT = "Elmerson R"
 REGISTER = "2651006"
-GUIDE = "[D.Vijaykumar]"
-DESIGNATION = "[Guide Designation]"
-TITLE = ("TAMIL NADU CLIMATE EXPLORER: A HADOOP MAPREDUCE, HIVE AND SPARK "
+GUIDE = "D. Vijaya Kumar, B.E., M.S."
+DESIGNATION = "Assistant Professor (Sr. Grade)"
+TITLE = ("TAMIL NADU CLIMATE EXPLORER: A HADOOP, MAPREDUCE AND SPARK "
          "BASED CLIMATE TREND ANALYSIS AND WEATHER INTELLIGENCE SYSTEM")
 COURSE = "23CT20E - Big Data Analytics and Management Laboratory  (Experiential Learning )"
 
