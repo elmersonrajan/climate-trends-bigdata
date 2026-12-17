@@ -389,6 +389,10 @@ def title_page(doc):
     # Lift the university seal so the two sit optically level, since the
     # square college crest is the taller of the two.
     exact(right.add_paragraph(), round((NEC_SIDE - ANNA_HIGH) * 72 / 2, 1))
+    # The title is centred against the crests rather than sitting on their
+    # baseline, so its last line does not run up against Submitted By and
+    # read as a fourth line of the title.
+    mid.vertical_alignment = WD_ALIGN_VERTICAL.CENTER
     tp = mid.paragraphs[0]
     tp.alignment = WD_ALIGN_PARAGRAPH.CENTER
     tp.paragraph_format.space_after = Pt(0)

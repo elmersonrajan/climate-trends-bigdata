@@ -24,13 +24,16 @@ LAYOUT = HERE / "_layout.json"
 PYTHON = ROOT / ".venv" / "Scripts" / "python.exe"
 
 # Baselines measured from the department's format, in PDF points from the
-# bottom of a US Letter page (792 pt tall). The key is the line's id in
+# bottom of a US Letter page (792 pt tall). The title page is set fourteen
+# points lower than the reference, because this project's title runs to three
+# lines where the reference's runs to two, and Submitted By needs clear air
+# under it or it reads as a fourth line of the title. The key is the line's id in
 # build_report.py.
 TARGET = {
-    1: [("submitted_by", 604), ("student", 570), ("course", 533),
-        ("experiential", 477), ("fulfillment", 416), ("of", 356),
-        ("master", 319), ("cse", 289), ("anna", 234), ("nec", 205),
-        ("autonomous", 177), ("month", 149)],
+    1: [("submitted_by", 590), ("student", 556), ("course", 519),
+        ("experiential", 463), ("fulfillment", 402), ("of", 342),
+        ("master", 305), ("cse", 275), ("anna", 220), ("nec", 191),
+        ("autonomous", 163), ("month", 135)],
     2: [("cert_body", 664), ("place", 576), ("instructor", 540), ("asst", 522),
         ("dept", 504), ("college", 486), ("submitted_to", 354), ("viva", 336),
         ("examiners", 129)],
