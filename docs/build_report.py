@@ -80,7 +80,7 @@ def style_document(doc):
     normal = doc.styles["Normal"]
     normal.font.name = BODY_FONT
     normal.font.size = Pt(12)
-    normal.paragraph_format.space_after = Pt(12)
+    normal.paragraph_format.space_after = Pt(8)
     normal.paragraph_format.line_spacing = LINE
     rpr = normal.element.get_or_add_rPr().get_or_add_rFonts()
     rpr.set(qn("w:eastAsia"), BODY_FONT)
@@ -165,6 +165,17 @@ def chapter(doc, number, name, new_page=True):
     return first
 
 
+def unnumbered_chapter(doc, text):
+    """References carries no chapter number, so it is just the name, set on a
+    new page like the name line of a chapter."""
+    p = para(doc, text, size=14, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+             caps=True)
+    exact(p, 27)
+    p.paragraph_format.space_after = Pt(10)
+    p.paragraph_format.page_break_before = True
+    return p
+
+
 def front_heading(doc, text, new_page=True):
     """A front-matter heading: one centred 16 pt line."""
     p = para(doc, text, size=16, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
@@ -176,13 +187,14 @@ def front_heading(doc, text, new_page=True):
 
 def sec(doc, text):
     """A numbered section heading such as 6.2 DATA STORAGE IN HDFS."""
-    return para(doc, text, size=12, bold=True, space_before=14, space_after=8,
-                caps=True)
+    return keep_with_next(para(doc, text, size=12, bold=True, space_before=12,
+                               space_after=6, caps=True))
 
 
 def subsec(doc, text):
     """An unnumbered bold heading inside a section, in title case."""
-    return para(doc, text, size=12, bold=True, space_before=12, space_after=6)
+    return keep_with_next(para(doc, text, size=12, bold=True, space_before=10,
+                               space_after=5))
 
 
 def body(doc, text):
@@ -297,6 +309,18 @@ def table(doc, headers, rows, widths=None, caption=None, font=10.5, pad=1):
         for row in t.rows:
             for i, width in enumerate(widths):
                 row.cells[i].width = Inches(width)
+    # No row splits down the middle, and every row but the last holds on to
+    # the one after it, so a short table moves whole instead of leaving a
+    # couple of rows stranded.
+    for row in t.rows:
+        pr = row._tr.get_or_add_trPr()
+        el = OxmlElement('w:cantSplit')
+        pr.append(el)
+    if len(t.rows) <= 20:
+        for row in t.rows[:-1]:
+            for cell in row.cells:
+                for paragraph in cell.paragraphs:
+                    keep_with_next(paragraph)
     if caption:
         # The paragraph after a table keeps the next block from touching it.
         para(doc, "", space_after=12)
@@ -315,14 +339,14 @@ def figure(doc, path, caption, width=5.9, break_before=False, max_height=7.0):
             width = max_height / ratio
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
-        p.paragraph_format.space_before = Pt(8)
-        p.paragraph_format.space_after = Pt(3)
+        p.paragraph_format.space_before = Pt(6)
+        p.paragraph_format.space_after = Pt(2)
         if break_before:
             p.paragraph_format.page_break_before = True
         p.add_run().add_picture(str(path), width=Inches(width))
         keep_with_next(p)
     para(doc, caption, size=11, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-         space_after=12)
+         space_after=8)
 
 
 # =========================================================== front matter
@@ -589,7 +613,7 @@ CONTENTS = [
     ("7.8", "Output Parameters", "7.8 Output Parameters"),
     ("8", "Conclusion", "CHAPTER - 8 CONCLUSION"),
     ("9", "Future Enhancement", "CHAPTER - 9 FUTURE ENHANCEMENT"),
-    ("10", "References", "CHAPTER - 10 REFERENCES"),
+    ("", "References", "REFERENCES"),
 ]
 
 
@@ -1729,7 +1753,7 @@ def future(doc):
 
 # ============================================================= chapter 10
 def references(doc):
-    chapter(doc, 10, "References")
+    unnumbered_chapter(doc, "References")
     refs = [
         "R. Rohde, R. A. Muller, R. Jacobsen, E. Muller, S. Perlmutter, A. Rosenfeld, "
         "J. Wurtele, D. Groom and C. Wickham, \u201cA New Estimate of the Average Earth Surface "
@@ -1781,7 +1805,10 @@ def references(doc):
         p = doc.add_paragraph()
         p.paragraph_format.left_indent = Inches(0.4)
         p.paragraph_format.first_line_indent = Inches(-0.4)
-        p.paragraph_format.space_after = Pt(8)
+        # A reference list is set single spaced with a gap between entries,
+        # which also keeps the twelve of them on one page.
+        p.paragraph_format.line_spacing = 1.15
+        p.paragraph_format.space_after = Pt(5)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         run = p.add_run(f"[{i}] {ref}")
         run.font.name = BODY_FONT
