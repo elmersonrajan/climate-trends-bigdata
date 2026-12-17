@@ -157,10 +157,16 @@ def chapter(doc, number, name, new_page=True):
     exact(first, 27)
     if new_page:
         first.paragraph_format.page_break_before = True
+    else:
+        # Running on below the chapter before it, the heading needs air above
+        # it and has to stay with the chapter it opens.
+        first.paragraph_format.space_before = Pt(26)
+    keep_with_next(first)
     second = para(doc, name, size=14, bold=True,
                   align=WD_ALIGN_PARAGRAPH.CENTER, caps=True)
     exact(second, 27)
     second.paragraph_format.space_after = Pt(10)
+    keep_with_next(second)
     return first
 
 
@@ -546,16 +552,15 @@ FIGURES = [
     ("7.3", "Dashboard \u2013 Warming Trends and Warming Stripes"),
     ("7.4", "Dashboard \u2013 District Ranking and District Explorer"),
     ("7.5", "Dashboard \u2013 Engine Benchmark, Pipeline and Limitations"),
-    ("7.6", "Dashboard \u2013 Mobile View"),
-    ("7.7", "Annual Mean Temperature of Tamil Nadu, 1940\u20132025"),
-    ("7.8", "All 38 Districts Ranked by Warming Rate"),
-    ("7.9", "Month by Decade Temperature Anomaly Grid"),
-    ("7.10", "Rainfall by Season and the Wettest Districts"),
-    ("7.11", "Hours at or above 40 \u00b0C in each Year"),
-    ("7.12", "Annual Rainfall and its Trend"),
-    ("7.13", "Decade in which each District set its Hottest Month"),
-    ("7.14", "Seasonal ARIMA Forecast of Monthly Temperature"),
-    ("7.15", "Processing Time by Engine"),
+    ("7.6", "Annual Mean Temperature of Tamil Nadu, 1940\u20132025"),
+    ("7.7", "All 38 Districts Ranked by Warming Rate"),
+    ("7.8", "Month by Decade Temperature Anomaly Grid"),
+    ("7.9", "Rainfall by Season and the Wettest Districts"),
+    ("7.10", "Hours at or above 40 \u00b0C in each Year"),
+    ("7.11", "Annual Rainfall and its Trend"),
+    ("7.12", "Decade in which each District set its Hottest Month"),
+    ("7.13", "Seasonal ARIMA Forecast of Monthly Temperature"),
+    ("7.14", "Processing Time by Engine"),
 ]
 
 TABLES = [
@@ -1587,30 +1592,31 @@ def implementation(doc):
 
     shots = [
         ("now.png", "Figure 7.1: Dashboard \u2013 Live Conditions for all 38 Districts",
-         "The Now view shows the four key figures of the archive, live conditions for the "
+         "Figure 7.1 shows the Now view. It presents the four key figures of the archive, "
+         "live conditions for the "
          "selected district, a real thermometer reading from the nearest airport beside "
          "the modelled value, every district ordered by temperature, and the last 92 days "
          "with the 16 days ahead."),
         ("predict.png", "Figure 7.2: Dashboard \u2013 Date and District Lookup with Seasonal ARIMA",
-         "The Predict view answers for any date and any district. Inside 16 days it "
+         "Figure 7.2 shows the Predict view, which answers for any date and any district. "
+         "Inside 16 days it "
          "returns a real forecast, for a recent past date it returns what was observed, "
          "and beyond that it returns the 86-year normal for that calendar day, with a "
          "badge stating which of the three it is giving."),
         ("trends.png", "Figure 7.3: Dashboard \u2013 Warming Trends and Warming Stripes",
-         "The Trends view shows the annual mean with its ten-year mean, the departure of "
+         "Figure 7.3 shows the Trends view: the annual mean with its ten-year mean, the departure of "
          "every year from the 1961\u20131990 normal, the warming stripes of 86 years, the "
          "month by decade grid, the seasonal rainfall split and the extreme-heat count."),
         ("districts.png", "Figure 7.4: Dashboard \u2013 District Ranking and District Explorer",
-         "The Districts view ranks the fastest-warming districts against the median, shows "
+         "Figure 7.4 shows the Districts view, which ranks the fastest-warming districts "
+         "against the median, shows "
          "the rainfall trend at both ends, and provides a searchable, sortable table of all "
          "38 districts."),
         ("method.png", "Figure 7.5: Dashboard \u2013 Engine Benchmark, Pipeline and Limitations",
-         "The Method view publishes the benchmark, the five pipeline stages and the four "
+         "Figure 7.5 shows the Method view, which publishes the benchmark, the five pipeline "
+         "stages and the four "
          "limitations of the work, so that the basis of every other figure is visible on "
          "the site itself."),
-        ("mobile.png", "Figure 7.6: Dashboard \u2013 Mobile View",
-         "The same dashboard on a phone: the navigation becomes a tab strip and every card "
-         "becomes a single column."),
     ]
     for i, (name, caption, note) in enumerate(shots):
         figure(doc, SHOTS / name, caption, width=6.2, break_before=True)
@@ -1622,19 +1628,56 @@ def implementation(doc):
          "the same result tables that feed the dashboard, so the report and the website "
          "cannot disagree.")
     charts = [
-        ("01_tn_warming_curve.png", "Figure 7.7: Annual Mean Temperature of Tamil Nadu, 1940\u20132025"),
-        ("02_district_warming.png", "Figure 7.8: All 38 Districts Ranked by Warming Rate"),
-        ("03_seasonal_heatmap.png", "Figure 7.9: Month by Decade Temperature Anomaly Grid"),
-        ("04_monsoon_split.png", "Figure 7.10: Rainfall by Season and the Wettest Districts"),
-        ("05_extreme_heat.png", "Figure 7.11: Hours at or above 40 \u00b0C in each Year"),
-        ("06_rainfall_trend.png", "Figure 7.12: Annual Rainfall and its Trend"),
-        ("07_records_by_decade.png", "Figure 7.13: Decade in which each District set its Hottest Month"),
-        ("08_sarima_forecast.png", "Figure 7.14: Seasonal ARIMA Forecast of Monthly Temperature"),
-        ("09_benchmark.png", "Figure 7.15: Processing Time by Engine"),
+        ("01_tn_warming_curve.png", "Figure 7.6: Annual Mean Temperature of Tamil Nadu, 1940\u20132025",
+         "Figure 7.6 plots the annual mean temperature of the state for every year from "
+         "1940 to 2025, with a ten-year running mean drawn over it. The yearly values "
+         "scatter by about half a degree, but the running mean rises steadily from the "
+         "1980s onward, which is the long-term warming this project set out to measure."),
+        ("02_district_warming.png", "Figure 7.7: All 38 Districts Ranked by Warming Rate",
+         "Figure 7.7 ranks all 38 districts by the slope of their temperature trend since "
+         "1950. Theni warms fastest at +2.05 \u00b0C per century and the Nilgiris alone shows "
+         "a slight cooling that cannot be separated from no trend. The spread between the "
+         "fastest and the slowest district is wider than the statewide figure suggests."),
+        ("03_seasonal_heatmap.png", "Figure 7.8: Month by Decade Temperature Anomaly Grid",
+         "Figure 7.8 shows each calendar month in each decade as its departure from the "
+         "1961\u20131990 normal. Reading down a column shows how one month has changed over "
+         "86 years, and reading across a row shows which months of a decade were unusual. "
+         "The recent decades are warm in almost every month, not only in summer."),
+        ("04_monsoon_split.png", "Figure 7.9: Rainfall by Season and the Wettest Districts",
+         "Figure 7.9 divides the state's rain between the four seasons and lists the "
+         "wettest districts. The northeast monsoon of September to November brings 47.9 "
+         "per cent of the total against 24.6 per cent from the southwest monsoon, which "
+         "is what distinguishes Tamil Nadu from most of India."),
+        ("05_extreme_heat.png", "Figure 7.10: Hours at or above 40 \u00b0C in each Year",
+         "Figure 7.10 counts, for each year, the hours in which any district recorded 40 "
+         "\u00b0C or more. The count can only be produced from the hourly layer, since a "
+         "monthly mean hides it entirely, and it rises over the record: the archive holds "
+         "54,347 such hours in all."),
+        ("06_rainfall_trend.png", "Figure 7.11: Annual Rainfall and its Trend",
+         "Figure 7.11 plots total annual rainfall with a fitted trend line. Rainfall "
+         "varies far more between years than temperature does, and the trend is weak "
+         "beside that variation, which is the same reason the seasonal forecast succeeds "
+         "for temperature and fails for rainfall."),
+        ("07_records_by_decade.png", "Figure 7.12: Decade in which each District set its Hottest Month",
+         "Figure 7.12 shows, for each decade, how many districts recorded their hottest "
+         "month in it. If the climate were steady the records would fall evenly across "
+         "the decades; instead 26 of the 38 districts set their record in 2010 or later."),
+        ("08_sarima_forecast.png", "Figure 7.13: Seasonal ARIMA Forecast of Monthly Temperature",
+         "Figure 7.13 compares the seasonal ARIMA forecast against the 24 months held back "
+         "from the model. The forecast follows the seasonal cycle with a holdout error of "
+         "0.61 \u00b0C for temperature. The same method applied to rainfall gives an error of "
+         "55.75 mm, most of the monthly mean, and is reported here as unusable."),
+        ("09_benchmark.png", "Figure 7.14: Processing Time by Engine",
+         "Figure 7.14 compares the time each engine takes to produce the same monthly "
+         "table. MapReduce finishes in 59.5 seconds and pandas in 94.5, while Spark on "
+         "eight cores takes 125.5 because this archive fits in one machine's memory. "
+         "Spark's value is that it scales 4.1 times from one core to eight and keeps "
+         "scaling across machines, which pandas cannot do."),
     ]
-    for name, caption in charts:
+    for name, caption, note in charts:
         width = 4.4 if name == "02_district_warming.png" else 5.9
         figure(doc, CHARTS / name, caption, width=width)
+        body(doc, note)
 
     sec(doc, "7.8 Output Parameters")
     body(doc,
@@ -1693,7 +1736,9 @@ def conclusion(doc):
 
 # ============================================================== chapter 9
 def future(doc):
-    chapter(doc, 9, "Future Enhancement")
+    # Chapter 8 is short, so chapter 9 runs on below it rather than
+    # starting a page of its own.
+    chapter(doc, 9, "Future Enhancement", new_page=False)
 
     def item(number, title, text):
         """The format runs the heading into its paragraph, which keeps each
@@ -1709,30 +1754,19 @@ def future(doc):
         rest.font.name = BODY_FONT
         rest.font.size = Pt(12)
 
-    item(1, "Validation against IMD Station Data",
-         "The India Meteorological Department holds the official station record for the "
-         "state. Comparing the ERA5 reanalysis used here against those readings, district "
-         "by district, would turn this work from the use of a dataset into a test of how "
-         "well that dataset represents Tamil Nadu.")
-    item(2, "Finer Coverage and a Real Cluster",
-         "Each district is at present represented by one point, its headquarters town. "
-         "Averaging several points per district would suit districts with both hills and "
-         "plains, and running the same mapper, reducer and HiveQL files on several "
-         "machines would replace this report's single-machine scaling argument with a "
-         "measured multi-node result.")
-    item(3, "Extension to the Whole of India",
-         "The pipeline is not specific to Tamil Nadu. A larger list of district "
-         "coordinates would extend it to every district of India, roughly twenty times "
-         "the present volume, which is past what one machine can hold in memory.")
-    item(4, "Machine Learning for Seasonal Prediction",
-         "The seasonal ARIMA model forecasts temperature well but fails for rainfall. "
-         "Methods that can take additional predictors, such as sea surface temperature "
-         "indices, may succeed where it cannot, and this is the natural next experiment.")
-    item(5, "Alerts and a Tamil Interface",
+    item(1, "Machine Learning for Seasonal Prediction",
+         "The seasonal ARIMA model forecasts temperature with a holdout error of 0.61 "
+         "\u00b0C but fails for rainfall, where the error of 55.75 mm is most of the monthly "
+         "mean. Methods that can take additional predictors, such as sea surface "
+         "temperature indices, may succeed where it cannot, and validating the ERA5 "
+         "archive against India Meteorological Department station readings would show "
+         "how well the dataset represents Tamil Nadu.")
+    item(2, "Alerts and a Tamil Interface",
          "The pipeline already counts hours above 40 \u00b0C and holds the normal for every "
          "calendar day, so it could raise an alert when a district is forecast to exceed "
-         "its own normal and deliver it by message. Offering the dashboard in Tamil as "
-         "well as English would make it usable by the people the changes affect most.")
+         "its own normal and deliver it by message to farmers and local administrators. "
+         "Offering the dashboard in Tamil as well as English would make it usable by the "
+         "people the changes affect most.")
 
 
 # ============================================================= chapter 10
@@ -1773,24 +1807,12 @@ def references(doc):
         "System,\u201d in Proceedings of the IEEE 26th Symposium on Mass Storage Systems and "
         "Technologies (MSST), 2010, doi: 10.1109/MSST.2010.5496972.",
 
-        "Open-Meteo, \u201cHistorical Weather API,\u201d ERA5 reanalysis served under the CC BY 4.0 "
-        "licence. [Online]. Available: https://open-meteo.com/en/docs/historical-weather-api",
-
-        "Iowa Environmental Mesonet, Iowa State University, \u201cASOS/AWOS/METAR Data "
-        "Download.\u201d [Online]. Available: https://mesonet.agron.iastate.edu/request/download.phtml",
-
-        "World Meteorological Organization, \u201cWMO Guidelines on the Calculation of Climate "
-        "Normals,\u201d WMO-No. 1203, Geneva, 2017.",
-
-        "E. Hawkins, \u201cWarming Stripes,\u201d University of Reading, 2018. [Online]. Available: "
-        "https://showyourstripes.info",
     ]
     for i, ref in enumerate(refs, 1):
         p = doc.add_paragraph()
         p.paragraph_format.left_indent = Inches(0.4)
         p.paragraph_format.first_line_indent = Inches(-0.4)
-        # A reference list is set single spaced with a gap between entries,
-        # which also keeps the twelve of them on one page.
+        # A reference list is set single spaced with a gap between entries.
         p.paragraph_format.line_spacing = 1.15
         p.paragraph_format.space_after = Pt(5)
         p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
