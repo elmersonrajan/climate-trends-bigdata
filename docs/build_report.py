@@ -252,39 +252,50 @@ def code(doc, lines):
     doc.add_paragraph().paragraph_format.space_after = Pt(4)
 
 
-def no_borders(t):
-    """The report's tables are set without rules, as asked."""
+def set_borders(t, ruled):
+    """The contents and the two lists are set without rules, as asked. A data
+    table inside a chapter is ruled, which is how the format sets one."""
     pr = t._tbl.tblPr
     for existing in pr.findall(qn("w:tblBorders")):
         pr.remove(existing)
     borders = OxmlElement("w:tblBorders")
     for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
         el = OxmlElement(f"w:{edge}")
-        el.set(qn("w:val"), "none")
-        el.set(qn("w:sz"), "0")
+        el.set(qn("w:val"), "single" if ruled else "none")
+        el.set(qn("w:sz"), "6" if ruled else "0")
         el.set(qn("w:space"), "0")
+        if ruled:
+            el.set(qn("w:color"), "000000")
         borders.append(el)
     pr.append(borders)
+
+
+def no_borders(t):
+    set_borders(t, False)
 
 
 def keep_with_next(paragraph):
     """Stop Word from leaving a caption stranded on a page of its own."""
     pr = paragraph._p.get_or_add_pPr()
+    if pr.find(qn('w:keepNext')) is not None:
+        return paragraph
     el = OxmlElement('w:keepNext')
     el.set(qn('w:val'), '1')
-    pr.append(el)
+    # Word reads the properties of a paragraph in a fixed order and ignores
+    # anything out of place, so keepNext goes first, after pStyle if there is
+    # one, rather than on the end.
+    style = pr.find(qn('w:pStyle'))
+    if style is None:
+        pr.insert(0, el)
+    else:
+        style.addnext(el)
     return paragraph
 
 
-def table(doc, headers, rows, widths=None, caption=None, font=10.5, pad=1):
-    # A table's caption goes above it, where it cannot be separated from the
-    # rows it names.
-    if caption:
-        keep_with_next(para(doc, caption, size=11, bold=True,
-                            align=WD_ALIGN_PARAGRAPH.CENTER,
-                            space_before=10, space_after=4))
+def table(doc, headers, rows, widths=None, caption=None, font=10.5, pad=1,
+          ruled=True):
     t = doc.add_table(rows=1, cols=len(headers))
-    no_borders(t)
+    set_borders(t, ruled)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     def fill(cell, text, bold=False):
         cell.text = ""
@@ -316,14 +327,16 @@ def table(doc, headers, rows, widths=None, caption=None, font=10.5, pad=1):
         pr = row._tr.get_or_add_trPr()
         el = OxmlElement('w:cantSplit')
         pr.append(el)
-    if len(t.rows) <= 20:
-        for row in t.rows[:-1]:
+    # Every row of a short table holds on to what follows, so the table and
+    # the caption under it stay on one page.
+    if len(t.rows) <= 30:
+        for row in t.rows:
             for cell in row.cells:
                 for paragraph in cell.paragraphs:
                     keep_with_next(paragraph)
     if caption:
-        # The paragraph after a table keeps the next block from touching it.
-        para(doc, "", space_after=12)
+        para(doc, caption, size=11, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
+             space_before=4, space_after=10)
     return t
 
 
@@ -559,12 +572,12 @@ def lists(doc):
     front_heading(doc, "List of Figures")
     table(doc, ["Figure No", "Figure Title", "Page No"],
           [[n, t, pg(f"Figure {n}")] for n, t in FIGURES],
-          widths=[0.9, 4.45, 1.15], font=11)
+          widths=[0.9, 4.45, 1.15], font=11, ruled=False)
 
     front_heading(doc, "List of Tables")
     table(doc, ["Table No", "Table Name", "Page No"],
           [[n, t, pg(f"Table {n}")] for n, t in TABLES],
-          widths=[0.9, 4.45, 1.15], font=11)
+          widths=[0.9, 4.45, 1.15], font=11, ruled=False)
 
 
 # The chapter number and the section number share the first column, which is
@@ -623,7 +636,7 @@ def contents(doc):
     # to keep the contents on a single page.
     table(doc, ["S. No", "Section Title", "Page No"],
           [[n, t, pg(k)] for n, t, k in CONTENTS],
-          widths=[0.9, 4.45, 1.15], font=10, pad=0)
+          widths=[0.9, 4.45, 1.15], font=10, pad=0, ruled=False)
 
 
 # ============================================================== chapter 1
@@ -1662,93 +1675,64 @@ def implementation(doc):
 def conclusion(doc):
     chapter(doc, 8, "Conclusion")
     body(doc,
-         "This project demonstrates the use of Big Data technologies to measure how the "
-         "climate of Tamil Nadu has changed over 86 years. An hourly archive of 28,647,554 "
-         "readings for all 38 districts, covering 1940 to 2025 and occupying 942 MB, was "
-         "collected from the Open-Meteo Historical Weather API, stored in the Hadoop "
-         "Distributed File System, cleaned with Apache Spark, aggregated with Hadoop "
-         "Streaming MapReduce and with HiveQL, and analysed with Spark SQL and statsmodels. "
-         "The cleaning stage lost only 266 rows out of 28.6 million, and every missing "
-         "value in the archive falls in 1940.")
-    body(doc,
-         "The aggregation was deliberately written twice. The MapReduce job and the Spark "
-         "job compute the same monthly table by completely different routes, and both "
-         "produce 39,216 identical rows. Two independent implementations arriving at the "
-         "same answer is the strongest evidence this project can offer that the "
-         "aggregation is correct, and it is the reason the later results can be trusted.")
-    body(doc,
-         "The analysis shows that Tamil Nadu has warmed by +0.60 \u00b0C per century since 1950 "
-         "and by +1.45 \u00b0C per century since 1990, so the warming is accelerating. Twenty-six "
-         "of the 38 districts recorded their hottest month ever in 2010 or later, which "
-         "would not happen if the climate were steady. Nights are warming more than twice "
-         "as fast as days, at +0.69 \u00b0C per century against +0.30, and this result could not "
-         "have been obtained from monthly data at all: it required the hourly layer. Nearly "
-         "half of the state's rain, 47.9 per cent, arrives in the northeast monsoon between "
-         "September and November, which distinguishes Tamil Nadu from most of India.")
-    body(doc,
-         "Three results that did not support the expected conclusion are reported rather "
-         "than removed. The benchmark shows that plain pandas, at 94.5 seconds, is faster "
-         "than Spark on eight cores, at 125.5 seconds, because this archive fits in the "
-         "memory of one machine and Spark's per-row overhead dominates; the value of the "
-         "distributed stack is that Spark scales 4.1 times from one core to eight and "
-         "continues to scale across machines, which pandas cannot do. The seasonal ARIMA "
-         "model forecasts monthly temperature with a holdout error of 0.61 \u00b0C but fails on "
-         "monthly rainfall, where the error of 55.75 mm is most of the monthly mean. One "
-         "district, the Nilgiris, shows a slight cooling that is statistically "
-         "indistinguishable from no trend. Reporting these honestly is treated here as a "
-         "result in itself.")
-    body(doc,
-         "All findings are published through an interactive dashboard which also shows "
-         "live conditions for all 38 districts and real thermometer readings from ten "
-         "airport stations, so that the difference between a modelled value and a measured "
-         "one is visible rather than hidden. The dashboard is deployed automatically by "
-         "GitHub Actions and the entire pipeline can be reproduced with a single command. "
-         "The project therefore establishes a working foundation for district-level climate "
-         "analysis in Tamil Nadu.")
+         "This project demonstrates how Hadoop HDFS, MapReduce, Hive and Spark can turn "
+         "an hourly weather archive into district-level climate answers for Tamil Nadu. "
+         "An archive of 28,647,554 readings for all 38 districts, covering 1940 to 2025 "
+         "and occupying 942 MB, was stored in HDFS, cleaned with Spark, aggregated twice "
+         "by independent routes that agree on all 39,216 monthly rows, and analysed with "
+         "Spark SQL and statsmodels. The analysis shows the state warming by +0.60 \u00b0C per "
+         "century since 1950 and +1.45 \u00b0C per century since 1990, nights warming more "
+         "than twice as fast as days, 26 of the 38 districts setting their hottest month "
+         "in 2010 or later, and 47.9 per cent of the rain arriving in the northeast "
+         "monsoon. Results that did not support the expected conclusion, including a "
+         "rainfall forecast that failed and a benchmark in which pandas beat Spark at "
+         "this data size, are reported rather than removed. All findings are published "
+         "through an interactive dashboard that also shows live conditions and real "
+         "airport readings, and the whole pipeline can be reproduced with one command.")
 
 
 # ============================================================== chapter 9
 def future(doc):
     chapter(doc, 9, "Future Enhancement")
-    items = [
-        ("1. Validation against IMD Station Data",
-         "The India Meteorological Department holds the official station record for Tamil "
-         "Nadu. Its API is free but access is granted by application, with the requesting "
-         "organisation's address registered in advance. Obtaining that access would allow "
-         "the ERA5 reanalysis used here to be compared directly against official station "
-         "readings, district by district, which would turn this work from the use of a "
-         "dataset into a test of how well that dataset represents Tamil Nadu."),
-        ("2. More than One Point per District",
-         "At present each district is represented by the coordinates of its headquarters "
-         "town. Taking several points per district and averaging them would represent "
-         "districts with hills and plains far better, and the Nilgiris in particular."),
-        ("3. Execution on a Real Multi-Node Cluster",
-         "The mapper, reducer and HiveQL files already run unchanged on a cluster. "
-         "Executing them on several machines would replace the single-machine scaling "
-         "argument of this report with a measured multi-node result, and would allow the "
-         "benchmark to be repeated at a data size where the distributed engines win."),
-        ("4. Extension to the Whole of India",
-         "The pipeline is not specific to Tamil Nadu. Supplying a larger list of district "
-         "coordinates would extend it to every district of India, which is roughly twenty "
-         "times the present volume and would move the work firmly beyond what a single "
-         "machine can hold in memory."),
-        ("5. Machine Learning for Seasonal Prediction",
-         "The present forecast is a statistical seasonal ARIMA model, which works for "
-         "temperature but fails for rainfall. Methods that can use additional predictors, "
-         "such as sea surface temperature indices, may succeed where the present model "
-         "cannot, and this is the natural next experiment."),
-        ("6. Alerts and a Public Service",
-         "Because the pipeline already counts hours above 40 \u00b0C and holds the normal for "
-         "every calendar day, it could raise an alert when a district is forecast to "
-         "exceed its own normal by a chosen margin, and deliver it by message to farmers "
-         "and local administrators."),
-        ("7. Tamil Language Interface",
-         "The dashboard is in English. Providing the same information in Tamil would make "
-         "it usable by the people most affected by the changes it measures."),
-    ]
-    for title, text in items:
-        subsec(doc, title)
-        body(doc, text)
+
+    def item(number, title, text):
+        """The format runs the heading into its paragraph, which keeps each
+        enhancement to a few lines."""
+        p = doc.add_paragraph()
+        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        p.paragraph_format.space_after = Pt(8)
+        head = p.add_run(f"{number}.{title} : ")
+        head.bold = True
+        head.font.name = BODY_FONT
+        head.font.size = Pt(12)
+        rest = p.add_run(text)
+        rest.font.name = BODY_FONT
+        rest.font.size = Pt(12)
+
+    item(1, "Validation against IMD Station Data",
+         "The India Meteorological Department holds the official station record for the "
+         "state. Comparing the ERA5 reanalysis used here against those readings, district "
+         "by district, would turn this work from the use of a dataset into a test of how "
+         "well that dataset represents Tamil Nadu.")
+    item(2, "Finer Coverage and a Real Cluster",
+         "Each district is at present represented by one point, its headquarters town. "
+         "Averaging several points per district would suit districts with both hills and "
+         "plains, and running the same mapper, reducer and HiveQL files on several "
+         "machines would replace this report's single-machine scaling argument with a "
+         "measured multi-node result.")
+    item(3, "Extension to the Whole of India",
+         "The pipeline is not specific to Tamil Nadu. A larger list of district "
+         "coordinates would extend it to every district of India, roughly twenty times "
+         "the present volume, which is past what one machine can hold in memory.")
+    item(4, "Machine Learning for Seasonal Prediction",
+         "The seasonal ARIMA model forecasts temperature well but fails for rainfall. "
+         "Methods that can take additional predictors, such as sea surface temperature "
+         "indices, may succeed where it cannot, and this is the natural next experiment.")
+    item(5, "Alerts and a Tamil Interface",
+         "The pipeline already counts hours above 40 \u00b0C and holds the normal for every "
+         "calendar day, so it could raise an alert when a district is forecast to exceed "
+         "its own normal and deliver it by message. Offering the dashboard in Tamil as "
+         "well as English would make it usable by the people the changes affect most.")
 
 
 # ============================================================= chapter 10
