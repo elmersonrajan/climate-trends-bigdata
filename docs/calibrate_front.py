@@ -24,31 +24,33 @@ LAYOUT = HERE / "_layout.json"
 PYTHON = ROOT / ".venv" / "Scripts" / "python.exe"
 
 # Baselines measured from the department's format, in PDF points from the
-# bottom of an A4 page (841.89 pt tall). The key is the line's id in
+# bottom of a US Letter page (792 pt tall). The key is the line's id in
 # build_report.py.
 TARGET = {
-    1: [("submitted_by", 536), ("student", 505), ("course", 475),
-        ("course2", 456), ("experiential", 394), ("fulfillment", 332),
-        ("of", 299), ("master", 262), ("cse", 239), ("anna", 197),
-        ("nec", 174), ("autonomous", 152), ("month", 112)],
-    2: [("cert_body", 712), ("place", 550), ("instructor", 513), ("asst", 495),
-        ("dept", 477), ("college", 459), ("submitted_to", 360),
-        ("examiners", 76)],
+    1: [("submitted_by", 604), ("student", 570), ("course", 533),
+        ("experiential", 477), ("fulfillment", 416), ("of", 356),
+        ("master", 319), ("cse", 289), ("anna", 234), ("nec", 205),
+        ("autonomous", 177), ("month", 149)],
+    2: [("cert_body", 664), ("place", 576), ("instructor", 540), ("asst", 522),
+        ("dept", 504), ("college", 486), ("submitted_to", 354), ("viva", 336),
+        ("examiners", 129)],
 }
 
 # The text that identifies each line when reading our own PDF back.
 MATCH = {
     "submitted_by": "Submitted By", "student": "ELMERSON",
-    "course": "BIG DATA ANALYTICS", "course2": "LABORATORY",
+    "course": "BIG DATA ANALYTICS",
     "experiential": "EXPERIENTIAL LEARNING", "fulfillment": "In partial",
-    "of": "OF", "master": "MASTER OF", "cse": "COMPUTER SCIENCE",
+    "of": "=OF", "master": "MASTER OF ENGINEERING",
+    "cse": "COMPUTER SCIENCE",
     "anna": "ANNA UNIVERSITY", "nec": "NATIONAL ENGINEERING COLLEGE, K",
     "autonomous": "Autonomous", "month": "DECEMBER",
     "cert_body": "This report titled", "place": "Place:",
-    "instructor": "Vijaya Kumar", "asst": "Assistant Professor",
+    "instructor": "Date:", "asst": "Assistant Professor",
     "dept": "Department of CSE",
     "college": "National Engineering College, Kovilpatti",
-    "submitted_to": "Submitted to", "examiners": "Internal Examiner",
+    "submitted_to": "Submitted to", "viva": "viva voice",
+    "examiners": "Internal Examiner",
 }
 
 
@@ -74,7 +76,13 @@ def measure():
         for key, needle in MATCH.items():
             if key not in dict(TARGET[page_no]):
                 continue
-            hits = [y for y, text in rows.items() if needle in text]
+            # A needle written as "=TEXT" has to match the whole line. The
+            # line that reads just IN would otherwise be found inside
+            # EXPERIENTIAL LEARNING, which sits higher up the page.
+            if needle.startswith("="):
+                hits = [y for y, text in rows.items() if text == needle[1:]]
+            else:
+                hits = [y for y, text in rows.items() if needle in text]
             if hits:
                 found[key] = max(hits)       # the line's first (highest) baseline
     return found
