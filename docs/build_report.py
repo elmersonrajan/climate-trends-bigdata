@@ -3,8 +3,10 @@
     python docs/build_report.py   ->  docs/Project_Report.docx
 
 The structure, page size, heading levels and front matter follow the format
-the course instructor circulated: A4, Times New Roman, ten chapters in a fixed
-order, front matter numbered i, ii, iii and the body restarting at 1.
+the course instructor circulated: US Letter, Times New Roman at one-and-a-half
+line spacing, eight numbered chapters and an unnumbered References chapter.
+The certificate is page i, the rest of the front matter runs on in Roman, and
+the body restarts at 1.
 """
 from pathlib import Path
 
@@ -49,26 +51,28 @@ def pg(key):
 
 # ---- details to confirm before submitting -------------------------------
 STUDENT = "ELMERSON R"
-REGISTER = "2651006"
+REGISTER = "2603957640521006"
 COURSE = "23CT20E"
 TITLE = ("Tamil Nadu Climate Explorer: A Hadoop, MapReduce and Spark Based "
          "Climate Trend Analysis and Weather Intelligence System")
-INSTRUCTOR = "D. Vijaya Kumar, B.E., M.S."
-INSTRUCTOR_RANK = "Assistant Professor (Sr. Grade)"
+INSTRUCTOR = "D. Vijaya Kumar, B.E, M.S"
+INSTRUCTOR_RANK = "Assistant Professor(Sr.Grade),"
 CERT_DATE = ""        # left blank to be written in by hand
 MONTH_YEAR = "DECEMBER 2026"
 
 BODY_FONT = "Times New Roman"
 
 # A4, which is what the department's format uses.
-PAGE_W, PAGE_H = 8.27, 11.69
-MARGIN = 1.0
-TEXT_W = PAGE_W - 2 * MARGIN          # 6.27 in
+# US Letter with one-inch margins all round, as the format uses.
+PAGE_W, PAGE_H = 8.5, 11.0
+TOP, BOTTOM, LEFT, RIGHT = 1.0, 1.0, 1.0, 1.0
+TEXT_W = PAGE_W - LEFT - RIGHT        # 6.5 in
+LINE = 1.5                            # the format is one-and-a-half spaced
 # The college crest is square. It is set larger than the university seal
 # because the square includes the motto and the ESTD line below the gear, so
 # the gear itself has to be bigger for the two marks to read the same weight.
-NEC_SIDE = 1.42
-ANNA_HIGH = 1.05
+NEC_SIDE = 1.07
+ANNA_HIGH = 1.07
 
 
 # ----------------------------------------------------------------- helpers
@@ -76,18 +80,18 @@ def style_document(doc):
     normal = doc.styles["Normal"]
     normal.font.name = BODY_FONT
     normal.font.size = Pt(12)
-    normal.paragraph_format.space_after = Pt(10)
-    normal.paragraph_format.line_spacing = 1.08
+    normal.paragraph_format.space_after = Pt(12)
+    normal.paragraph_format.line_spacing = LINE
     rpr = normal.element.get_or_add_rPr().get_or_add_rFonts()
     rpr.set(qn("w:eastAsia"), BODY_FONT)
     for section in doc.sections:
         section.page_width = Inches(PAGE_W)
         section.page_height = Inches(PAGE_H)
-        section.top_margin = Inches(MARGIN)
-        section.bottom_margin = Inches(MARGIN)
-        section.left_margin = Inches(MARGIN)
-        section.right_margin = Inches(MARGIN)
-        section.footer_distance = Inches(0.25)
+        section.top_margin = Inches(TOP)
+        section.bottom_margin = Inches(BOTTOM)
+        section.left_margin = Inches(LEFT)
+        section.right_margin = Inches(RIGHT)
+        section.footer_distance = Inches(0.30)
 
 
 def page_number_footer(section):
@@ -146,31 +150,39 @@ def para(doc, text="", size=12, bold=False, italic=False, align=None,
     return p
 
 
-def chapter(doc, text, new_page=True):
-    """CHAPTER n: NAME - 16 pt bold, centred, at the top of a new page."""
-    p = para(doc, text, size=16, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-             space_after=14, caps=True)
+def chapter(doc, number, name, new_page=True):
+    """The chapter number and its name on two centred lines, 14 pt bold, at
+    the top of a new page, which is how the format sets a chapter."""
+    first = para(doc, f"CHAPTER - {number}", size=14, bold=True,
+                 align=WD_ALIGN_PARAGRAPH.CENTER, space_after=0)
+    exact(first, 27)
     if new_page:
-        p.paragraph_format.page_break_before = True
-    return p
+        first.paragraph_format.page_break_before = True
+    second = para(doc, name, size=14, bold=True,
+                  align=WD_ALIGN_PARAGRAPH.CENTER, caps=True)
+    exact(second, 27)
+    second.paragraph_format.space_after = Pt(10)
+    return first
 
 
 def front_heading(doc, text, new_page=True):
+    """A front-matter heading: one centred 16 pt line."""
     p = para(doc, text, size=16, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-             space_after=14, caps=True)
+             space_after=18, caps=True)
     if new_page:
         p.paragraph_format.page_break_before = True
     return p
 
 
 def sec(doc, text):
-    """A numbered section heading such as 1.1 Background - 14 pt bold."""
-    return para(doc, text, size=14, bold=True, space_before=14, space_after=8)
+    """A numbered section heading such as 6.2 DATA STORAGE IN HDFS."""
+    return para(doc, text, size=12, bold=True, space_before=14, space_after=8,
+                caps=True)
 
 
 def subsec(doc, text):
-    """A third-level heading such as 5.2.1 System Performance - 12.5 pt bold."""
-    return para(doc, text, size=12.5, bold=True, space_before=10, space_after=5)
+    """An unnumbered bold heading inside a section, in title case."""
+    return para(doc, text, size=12, bold=True, space_before=12, space_after=6)
 
 
 def body(doc, text):
@@ -243,7 +255,22 @@ def no_borders(t):
     pr.append(borders)
 
 
-def table(doc, headers, rows, widths=None, caption=None, font=10.5):
+def keep_with_next(paragraph):
+    """Stop Word from leaving a caption stranded on a page of its own."""
+    pr = paragraph._p.get_or_add_pPr()
+    el = OxmlElement('w:keepNext')
+    el.set(qn('w:val'), '1')
+    pr.append(el)
+    return paragraph
+
+
+def table(doc, headers, rows, widths=None, caption=None, font=10.5, pad=1):
+    # A table's caption goes above it, where it cannot be separated from the
+    # rows it names.
+    if caption:
+        keep_with_next(para(doc, caption, size=11, bold=True,
+                            align=WD_ALIGN_PARAGRAPH.CENTER,
+                            space_before=10, space_after=4))
     t = doc.add_table(rows=1, cols=len(headers))
     no_borders(t)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
@@ -252,8 +279,8 @@ def table(doc, headers, rows, widths=None, caption=None, font=10.5):
         p = cell.paragraphs[0]
         # Table cells inherit the body's 10 pt paragraph spacing, which would
         # make every row a third taller than it needs to be.
-        p.paragraph_format.space_after = Pt(1)
-        p.paragraph_format.space_before = Pt(1)
+        p.paragraph_format.space_after = Pt(pad)
+        p.paragraph_format.space_before = Pt(pad)
         p.paragraph_format.line_spacing = 1.0
         run = p.add_run(str(text))
         run.bold = bold
@@ -271,8 +298,8 @@ def table(doc, headers, rows, widths=None, caption=None, font=10.5):
             for i, width in enumerate(widths):
                 row.cells[i].width = Inches(width)
     if caption:
-        para(doc, caption, size=11, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
-             space_before=5, space_after=12)
+        # The paragraph after a table keeps the next block from touching it.
+        para(doc, "", space_after=12)
     return t
 
 
@@ -293,6 +320,7 @@ def figure(doc, path, caption, width=5.9, break_before=False, max_height=7.0):
         if break_before:
             p.paragraph_format.page_break_before = True
         p.add_run().add_picture(str(path), width=Inches(width))
+        keep_with_next(p)
     para(doc, caption, size=11, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER,
          space_after=12)
 
@@ -302,16 +330,16 @@ def title_page(doc):
     """The crests and the title in one band across the top, then the same
     lines at the same sizes and the same gaps as the department's format.
     The numbers are baseline distances measured from it, in points."""
-    # The band does not start at the top margin; the format leaves a gap above it.
-    exact(doc.add_paragraph(), space('band_top', 50))
+    # The band starts at the top margin in this format, with no gap above it.
+    exact(doc.add_paragraph(), space('band_top', 1))
 
     band = doc.add_table(rows=1, cols=3)
     no_borders(band)
     band.autofit = False
     left, mid, right = band.rows[0].cells
     # The college crest is square, so its column is as wide as it is tall.
-    for cell, width in ((left, NEC_SIDE + 0.02), (mid, 3.75),
-                        (right, TEXT_W - 3.75 - NEC_SIDE - 0.02)):
+    for cell, width in ((left, NEC_SIDE + 0.09), (mid, TEXT_W - 2 * NEC_SIDE - 0.18),
+                        (right, NEC_SIDE + 0.09)):
         cell.width = Inches(width)
         cell.vertical_alignment = WD_ALIGN_VERTICAL.BOTTOM
     lp = left.paragraphs[0]
@@ -331,26 +359,25 @@ def title_page(doc):
     exact(tp, 20.7)
     trun = tp.add_run(TITLE)
     trun.font.name = BODY_FONT
-    trun.font.size = Pt(15)
+    trun.font.size = Pt(14)
     trun.bold = True
 
     # (id, text, size, bold, italic, gap above this line's baseline)
     lines = [
-        ('submitted_by', 'Submitted By', 15, True, False, 72),
-        ('student', f'{STUDENT}  ({REGISTER})', 13, True, False, 31),
-        ('course', f'{COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT',
-         13, True, False, 30),
-        ('course2', 'LABORATORY', 13, True, False, 19),
-        ('experiential', 'EXPERIENTIAL LEARNING PROJECT REPORT', 13, True, False, 62),
+        ('submitted_by', 'Submitted By', 12, True, False, 59),
+        ('student', f'{STUDENT} ({REGISTER})', 14, True, False, 34),
+        ('course', f'{COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT LABORATORY',
+         11, True, False, 37),
+        ('experiential', 'EXPERIENTIAL LEARNING PROJECT REPORT', 14, True, False, 56),
         ('fulfillment', 'In partial fulfillment for the award of the degree',
-         14, False, True, 62),
-        ('of', 'OF', 13, False, True, 33),
-        ('master', 'MASTER OF ENGINEERING IN', 13, True, False, 37),
-        ('cse', 'COMPUTER SCIENCE AND ENGINEERING', 13, True, False, 23),
-        ('anna', 'ANNA UNIVERSITY, CHENNAI', 13, True, False, 42),
-        ('nec', 'NATIONAL ENGINEERING COLLEGE, KOVILPATTI', 13, True, False, 23),
-        ('autonomous', '(An Autonomous Institution)', 13, False, False, 22),
-        ('month', MONTH_YEAR, 13, True, False, 40),
+         14, False, True, 61),
+        ('of', 'OF', 14, False, False, 60),
+        ('master', 'MASTER OF ENGINEERING IN', 14, True, False, 37),
+        ('cse', 'COMPUTER SCIENCE AND ENGINEERING', 14, True, False, 30),
+        ('anna', 'ANNA UNIVERSITY, CHENNAI', 14, True, False, 55),
+        ('nec', 'NATIONAL ENGINEERING COLLEGE, KOVILPATTI', 14, True, False, 29),
+        ('autonomous', '(An Autonomous Institution)', 14, True, False, 28),
+        ('month', MONTH_YEAR, 14, True, False, 28),
     ]
     for key, text, size, bold, italic, gap in lines:
         p = para(doc, text, size=size, bold=bold, italic=italic,
@@ -359,71 +386,80 @@ def title_page(doc):
 
 
 def certificate(doc):
-    h = front_heading(doc, 'Bonafide Certificate')
+    """The format heads this page BONAFIDE, not Bonafide Certificate, and sets
+    the instructor's details as a left-aligned block under Course Instructor."""
+    SZ = 12
+    INDENT = 3.57          # where the instructor block starts, measured
+
+    def run_in(p, text, bold=False):
+        r = p.add_run(text)
+        r.font.name = BODY_FONT
+        r.font.size = Pt(SZ)
+        r.bold = bold
+        return r
+
+    # The front matter is its own section, so this page is already fresh and
+    # must not ask for another break.
+    h = front_heading(doc, 'Bonafide', new_page=False)
     h.paragraph_format.space_after = Pt(space('cert_body', 24))
 
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    exact(p, 20.7, before=0)
-    for text, bold in ((' This report titled ', False),
+    exact(p, 20.5, before=0)
+    for text, bold in (('This report titled ', False),
                        (f'\u201c{TITLE}\u201d', True),
-                       (' is the bonafide work of ', False),
+                       (' is the bonafide work of \u201c', False),
                        (f'{STUDENT.title()} ({REGISTER})', True),
-                       (', who successfully carried out the Experiential Learning '
-                        'work under my supervision.', False)):
-        run = p.add_run(text)
-        run.font.name = BODY_FONT
-        run.font.size = Pt(13.5)
-        run.bold = bold
+                       ('\u201d, who successfully carried out the Experiential '
+                        'Learning work under my supervision.', False)):
+        run_in(p, text, bold)
 
-    def split_row(leftt, rightt, gap, left_bold=False, right_bold=False):
-        """Left text at the margin, right text ending at the right margin."""
+    def split_row(gap, left_plain, right_text, left_bold='', bold_right=True):
+        """A bold label and plain text at the margin, with a heading at the
+        instructor column. Only the label is bold, as the format has it."""
         row = doc.add_paragraph()
         exact(row, gap)
         row.paragraph_format.tab_stops.add_tab_stop(
-            Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
-        a = row.add_run(leftt)
-        a.font.name = BODY_FONT
-        a.font.size = Pt(13.5)
-        a.bold = left_bold
-        a.add_tab()
-        b = row.add_run(rightt)
-        b.font.name = BODY_FONT
-        b.font.size = Pt(13.5)
-        b.bold = right_bold
+            Inches(INDENT), WD_TAB_ALIGNMENT.LEFT)
+        if left_bold:
+            run_in(row, left_bold, bold=True)
+        run_in(row, left_plain or ' ')
+        row.runs[-1].add_tab()
+        run_in(row, right_text, bold=bold_right)
         return row
 
-    def right(text, gap):
+    def indented(text, gap):
         row = doc.add_paragraph()
         exact(row, gap)
-        row.alignment = WD_ALIGN_PARAGRAPH.RIGHT
-        run = row.add_run(text)
-        run.font.name = BODY_FONT
-        run.font.size = Pt(13.5)
+        row.paragraph_format.left_indent = Inches(INDENT)
+        run_in(row, text)
         return row
 
-    split_row('Place: K. R. Nagar, Kovilpatti', 'Course Instructor',
-              space('place', 100), left_bold=True, right_bold=True)
-    split_row(f'Date: {CERT_DATE}', INSTRUCTOR, space('instructor', 37),
-              left_bold=True)
-    right(INSTRUCTOR_RANK, space('asst', 18))
-    right('Department of CSE', space('dept', 18))
-    right('National Engineering College, Kovilpatti', space('college', 18))
+    split_row(space('place', 100), 'K. R. Nagar, Kovilpatti', 'Course Instructor',
+              left_bold='Place: ')
+    # The date sits level with the instructor's name, in the white space the
+    # format leaves beside the signature block.
+    split_row(space('instructor', 36), CERT_DATE, INSTRUCTOR,
+              left_bold='Date: ', bold_right=False)
+    indented(INSTRUCTOR_RANK, space('asst', 18))
+    indented('Department of CSE,', space('dept', 18))
+    indented('National Engineering College, Kovilpatti.', space('college', 18))
 
     sp = doc.add_paragraph()
-    sp.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
-    exact(sp, 20.7, before=space('submitted_to', 78))
-    srun = sp.add_run(
-        f'Submitted to {COURSE} \u2013 Big Data Analytics and Management Laboratory. '
-        f'Viva voce examination held on: ')
-    srun.font.name = BODY_FONT
-    srun.font.size = Pt(13.5)
-    urun = sp.add_run('__________________________')
-    urun.font.name = BODY_FONT
-    urun.font.size = Pt(13.5)
+    exact(sp, 20.5, before=space('submitted_to', 30))
+    run_in(sp, f'Submitted to {COURSE} \u2013 BIG DATA ANALYTICS AND MANAGEMENT '
+               f'LABORATORY')
+    vv = doc.add_paragraph()
+    exact(vv, space('viva', 18))
+    run_in(vv, 'viva voice examination held on____________________________')
 
-    split_row('Internal Examiner', 'Co-Examiner',
-              16).paragraph_format.space_before = Pt(space('examiners', 243))
+    ex = doc.add_paragraph()
+    exact(ex, 16, before=space('examiners', 190))
+    ex.paragraph_format.tab_stops.add_tab_stop(
+        Inches(TEXT_W), WD_TAB_ALIGNMENT.RIGHT)
+    run_in(ex, 'Internal Examiner')
+    ex.runs[-1].add_tab()
+    run_in(ex, 'Co-Examiner')
 
 
 def abstract(doc):
@@ -497,63 +533,82 @@ TABLES = [
 
 def lists(doc):
     front_heading(doc, "List of Figures")
-    table(doc, ["FIGURE NO.", "FIGURE TITLE", "PAGE NO."],
+    table(doc, ["Figure No", "Figure Title", "Page No"],
           [[n, t, pg(f"Figure {n}")] for n, t in FIGURES],
-          widths=[1.1, 4.1, 1.07], font=11)
+          widths=[0.9, 4.45, 1.15], font=11)
 
     front_heading(doc, "List of Tables")
-    table(doc, ["TABLE NO.", "TABLE NAME", "PAGE NO."],
+    table(doc, ["Table No", "Table Name", "Page No"],
           [[n, t, pg(f"Table {n}")] for n, t in TABLES],
-          widths=[1.1, 4.1, 1.07], font=11)
+          widths=[0.9, 4.45, 1.15], font=11)
 
 
+# The chapter number and the section number share the first column, which is
+# how the format sets the contents.
 CONTENTS = [
     ("", "Abstract", "ABSTRACT"),
     ("", "List of Figures", "LIST OF FIGURES"),
     ("", "List of Tables", "LIST OF TABLES"),
-    ("1", "Introduction", "CHAPTER 1: INTRODUCTION"),
-    ("", "    1.1 Background", "1.1 Background"),
-    ("", "    1.2 Problem Statement", "1.2 Problem Statement"),
-    ("", "    1.3 Objectives", "1.3 Objectives"),
-    ("", "    1.4 Existing System", "1.4 Existing System"),
-    ("2", "Literature Survey", "CHAPTER 2: LITERATURE SURVEY"),
-    ("3", "Proposed Work", "CHAPTER 3: PROPOSED WORK"),
-    ("", "    3.1 Data Flow Diagram", "3.1 Data Flow Diagram"),
-    ("", "    3.2 System Architecture", "3.2 System Architecture"),
-    ("", "    3.3 Processing Algorithm", "3.3 Processing Algorithm"),
-    ("4", "Module Description", "CHAPTER 4: MODULE DESCRIPTION"),
-    ("5", "System Requirements", "CHAPTER 5: SYSTEM REQUIREMENTS"),
-    ("", "    5.1 Software and Tools", "5.1 Software and Tools"),
-    ("", "    5.2 Performance Requirements", "5.2 Performance Requirements"),
-    ("", "    5.3 Hardware Requirements", "5.3 Hardware Requirements"),
-    ("6", "Dataset Description", "CHAPTER 6: DATASET DESCRIPTION"),
-    ("", "    6.1 Dataset Overview", "6.1 Dataset Overview"),
-    ("", "    6.2 Data Storage in HDFS", "6.2 Data Storage in HDFS"),
-    ("", "    6.3 Hive Table Design", "6.3 Hive Table Design"),
-    ("", "    6.4 HiveQL Analysis Queries", "6.4 HiveQL Analysis Queries"),
-    ("", "    6.5 Data Cleaning and Validation", "6.5 Data Cleaning and Validation"),
-    ("", "    6.6 Dataset Screenshots", "6.6 Dataset Screenshots"),
-    ("7", "Implementation and Results", "CHAPTER 7: IMPLEMENTATION AND RESULTS"),
-    ("8", "Conclusion", "CHAPTER 8: CONCLUSION"),
-    ("9", "Future Enhancements", "CHAPTER 9: FUTURE ENHANCEMENTS"),
-    ("10", "References", "CHAPTER 10: REFERENCES"),
+    ("1", "Introduction", "CHAPTER - 1 INTRODUCTION"),
+    ("2", "Literature Survey", "CHAPTER - 2 LITERATURE SURVEY"),
+    ("3", "Proposed Work", "CHAPTER - 3 PROPOSED WORK"),
+    ("3.1", "Data Flow Diagram", "3.1 Data Flow Diagram"),
+    ("3.2", "System Architecture", "3.2 System Architecture"),
+    ("3.3", "Processing Algorithm", "3.3 Processing Algorithm"),
+    ("4", "Module Description", "CHAPTER - 4 MODULE DESCRIPTION"),
+    ("4.1", "Data Collection Module", "4.1 Data Collection Module"),
+    ("4.2", "Data Storage Module (HDFS)", "4.2 Data Storage Module"),
+    ("4.3", "Data Preprocessing Module (PySpark)", "4.3 Data Preprocessing Module"),
+    ("4.4", "Aggregation Module (Hadoop MapReduce)", "4.4 Aggregation Module"),
+    ("4.5", "Query Module (Apache Hive)", "4.5 Query Module"),
+    ("4.6", "Analysis and Forecasting Module", "4.6 Analysis and Forecasting Module"),
+    ("4.7", "Benchmark Module", "4.7 Benchmark Module"),
+    ("4.8", "Visualization and Deployment Module",
+     "4.8 Visualization and Deployment Module"),
+    ("5", "System Requirements", "CHAPTER - 5 SYSTEM REQUIREMENTS"),
+    ("5.1", "Software and Tools", "5.1 Software and Tools"),
+    ("5.2", "Performance Requirements", "5.2 Performance Requirements"),
+    ("5.3", "Hardware Requirements", "5.3 Hardware Requirements"),
+    ("6", "Dataset Description", "CHAPTER - 6 DATASET DESCRIPTION"),
+    ("6.1", "Dataset Overview", "6.1 Dataset Overview"),
+    ("6.2", "Data Storage in HDFS", "6.2 Data Storage in HDFS"),
+    ("6.3", "Hive Table Design", "6.3 Hive Table Design"),
+    ("6.4", "HiveQL Analysis Queries", "6.4 HiveQL Analysis Queries"),
+    ("6.5", "Data Cleaning and Validation", "6.5 Data Cleaning and Validation"),
+    ("6.6", "Dataset Screenshots", "6.6 Dataset Screenshots"),
+    ("7", "Implementation and Results", "CHAPTER - 7 IMPLEMENTATION AND RESULTS"),
+    ("7.1", "Preprocessing Program", "7.1 Preprocessing Program"),
+    ("7.2", "MapReduce Program", "7.2 MapReduce Program"),
+    ("7.3", "Dashboard Program", "7.3 Dashboard Program"),
+    ("7.4", "Environment Setup and Run Commands",
+     "7.4 Environment Setup and Run Commands"),
+    ("7.5", "Pipeline Execution and Verification",
+     "7.5 Pipeline Execution and Verification"),
+    ("7.6", "Dashboard Results", "7.6 Dashboard Results"),
+    ("7.7", "Analysis Charts", "7.7 Analysis Charts"),
+    ("7.8", "Output Parameters", "7.8 Output Parameters"),
+    ("8", "Conclusion", "CHAPTER - 8 CONCLUSION"),
+    ("9", "Future Enhancement", "CHAPTER - 9 FUTURE ENHANCEMENT"),
+    ("10", "References", "CHAPTER - 10 REFERENCES"),
 ]
 
 
 def contents(doc):
     front_heading(doc, "Table of Contents")
-    table(doc, ["Chapter No.", "Chapter Name", "Page No."],
+    # Forty-odd entries, so the rows are set a little tighter than the lists
+    # to keep the contents on a single page.
+    table(doc, ["S. No", "Section Title", "Page No"],
           [[n, t, pg(k)] for n, t, k in CONTENTS],
-          widths=[1.1, 4.1, 1.07], font=11)
+          widths=[0.9, 4.45, 1.15], font=10, pad=0)
 
 
 # ============================================================== chapter 1
 def introduction(doc):
     # The body already begins on a fresh page because it is a new section, so
     # this chapter must not ask for another break or it leaves a blank page.
-    chapter(doc, "Chapter 1: Introduction", new_page=False)
+    chapter(doc, 1, "Introduction", new_page=False)
 
-    sec(doc, "1.1 Background")
+    subsec(doc, "Background")
     body(doc,
          "Weather affects farming, water supply, electricity demand and public health in "
          "Tamil Nadu every single day. Over long periods the weather also changes, and "
@@ -567,7 +622,7 @@ def introduction(doc):
          "aggregate and analyse the archive, and presents the results through a public web "
          "dashboard that also shows live weather for every district.")
 
-    sec(doc, "1.2 Problem Statement")
+    subsec(doc, "Problem Statement")
     body(doc,
          "Long-term climate records for Tamil Nadu are too large, too detailed and too "
          "continuous to be analysed by hand or by ordinary single-machine tools. Because "
@@ -579,7 +634,7 @@ def introduction(doc):
          "than at district scale. A Big Data pipeline is therefore required to process the "
          "full hourly archive and turn it into clear, district-level answers.")
 
-    sec(doc, "1.3 Objectives")
+    subsec(doc, "Objectives")
     body(doc,
          "The main objective of the Tamil Nadu Climate Explorer is to measure, at district "
          "level, how the climate of the state has changed over 86 years, and to do so with "
@@ -604,7 +659,7 @@ def introduction(doc):
         "and real airport station readings, deployed automatically.",
     ])
 
-    sec(doc, "1.4 Existing System")
+    subsec(doc, "Existing System")
     body(doc,
          "At present, climate information for Tamil Nadu is obtained either from daily "
          "weather applications or from published climate reports. Weather applications show "
@@ -625,7 +680,7 @@ def introduction(doc):
 
 # ============================================================== chapter 2
 def literature(doc):
-    chapter(doc, "Chapter 2: Literature Survey")
+    chapter(doc, 2, "Literature Survey")
 
     paragraphs = [
         "Rohde et al. (2013) describe how scattered weather station records are combined "
@@ -680,7 +735,7 @@ def literature(doc):
     for text in paragraphs:
         body(doc, text)
 
-    sec(doc, "2.1 Summary of the Survey")
+    subsec(doc, "Summary of the Survey")
     body(doc,
          "The surveyed work establishes the four foundations this project stands on: "
          "gridded temperature estimates carry uncertainty and must be treated as area "
@@ -696,7 +751,7 @@ def literature(doc):
 
 # ============================================================== chapter 3
 def proposed_work(doc):
-    chapter(doc, "Chapter 3: Proposed Work")
+    chapter(doc, 3, "Proposed Work")
     body(doc,
          "The Tamil Nadu Climate Explorer is a Big Data climate-analysis and weather "
          "intelligence system built for all 38 districts of Tamil Nadu. Hourly data from "
@@ -726,7 +781,7 @@ def proposed_work(doc):
          "instantly.")
     figure(doc, CHARTS / "dfd.png", "Figure 3.1: Data Flow Diagram", width=6.2)
 
-    subsec(doc, "3.1.1 Data Source and HDFS Storage")
+    subsec(doc, "Data Source and HDFS Storage")
     body(doc,
          "The input layer uses the ERA5 hourly archive served by the Open-Meteo Historical "
          "Weather API, which is free, keyless and licensed under CC BY 4.0. It covers 1 "
@@ -737,7 +792,7 @@ def proposed_work(doc):
          "divides each file into blocks, distributes them and replicates them, so that "
          "large files can be read by many machines at once without risk of data loss.")
 
-    subsec(doc, "3.1.2 Data Processing and Aggregation")
+    subsec(doc, "Data Processing and Aggregation")
     body(doc,
          "Apache Spark reads every file in parallel, applies the schema, converts NaN text "
          "into nulls, drops rows without a temperature, rejects values outside \u221220 \u00b0C to "
@@ -749,7 +804,7 @@ def proposed_work(doc):
          "at least 672 hourly readings. The same aggregation is written in HiveQL, and both "
          "routes produce identical output.")
 
-    subsec(doc, "3.1.3 Analysis and Forecasting")
+    subsec(doc, "Analysis and Forecasting")
     body(doc,
          "Spark SQL computes least-squares warming trends per district in degrees per "
          "century with R-squared, anomalies against the 1961\u20131990 normal used by the WMO "
@@ -760,7 +815,7 @@ def proposed_work(doc):
          "Twenty-three small CSV aggregates are written to the output directory and then "
          "exported as a single JSON document.")
 
-    subsec(doc, "3.1.4 Dashboard Output")
+    subsec(doc, "Dashboard Output")
     body(doc,
          "The web dashboard presents the results in five views \u2013 Now, Predict, Trends, "
          "Districts and Method \u2013 with charts drawn by Chart.js from the inlined JSON, so "
@@ -780,7 +835,7 @@ def proposed_work(doc):
          "these layers work together.")
     figure(doc, CHARTS / "architecture.png", "Figure 3.2: System Architecture", width=5.6)
 
-    subsec(doc, "3.2.1 Data Source and Storage Layers")
+    subsec(doc, "Data Source and Storage Layers")
     body(doc,
          "The data source layer supplies the ERA5 hourly archive for 38 district points "
          "from 1940 to 2025. Two further sources feed the live layer: the Open-Meteo "
@@ -790,7 +845,7 @@ def proposed_work(doc):
          "cluster and on local disk in this setup; the Hadoop 3.3.4 client libraries are on "
          "the classpath and perform the file reading in both cases.")
 
-    subsec(doc, "3.2.2 Processing and Aggregation Layers")
+    subsec(doc, "Processing and Aggregation Layers")
     body(doc,
          "Apache Spark 3.5.3 running as local[*] across eight cores reads, cleans and "
          "reshapes the archive, applying the schema, the NaN conversion, the range check "
@@ -800,7 +855,7 @@ def proposed_work(doc):
          "and a single reducer. HiveQL expresses the same aggregation and seven analysis "
          "queries over the tables tn_hourly and tn_monthly.")
 
-    subsec(doc, "3.2.3 Analysis and Presentation Layers")
+    subsec(doc, "Analysis and Presentation Layers")
     body(doc,
          "Spark SQL computes least-squares trends in degrees per century with R-squared, "
          "anomalies against the 1961\u20131990 normal, seasonal rainfall shares and "
@@ -839,10 +894,10 @@ def proposed_work(doc):
 
 # ============================================================== chapter 4
 def modules(doc):
-    chapter(doc, "Chapter 4: Module Description")
+    chapter(doc, 4, "Module Description")
 
     mods = [
-        ("4.1 Data Collection Module",
+        ("Data Collection Module",
          "This module collects the hourly weather archive for the headquarters town of "
          "each of the 38 districts of Tamil Nadu from the Open-Meteo Historical Weather "
          "API, which serves the ERA5 reanalysis. Because the archive limits the size of a "
@@ -855,7 +910,7 @@ def modules(doc):
           "Merge the nine chunks of each district into one CSV file."],
          "Open-Meteo Historical Weather API, Python, urllib."),
 
-        ("4.2 Data Storage Module (HDFS)",
+        ("Data Storage Module (HDFS)",
          "This module stores the collected archive using the Hadoop Distributed File "
          "System. HDFS splits a large file into blocks across many machines and keeps "
          "replicas of each block, so that storage and reading can both be shared while a "
@@ -867,7 +922,7 @@ def modules(doc):
           "Support replication and distributed reading on a cluster."],
          "Hadoop HDFS, Hadoop 3.3.4 client libraries."),
 
-        ("4.3 Data Preprocessing Module (PySpark)",
+        ("Data Preprocessing Module (PySpark)",
          "This module cleans the hourly archive using Apache Spark before any analysis is "
          "performed. It is the stage that decides whether the later results are correct, "
          "because one badly handled missing value can spoil an entire month's total.",
@@ -881,7 +936,7 @@ def modules(doc):
           "Reduce the hourly rows to 39,216 district-month rows."],
          "Apache Spark 3.5.3, PySpark, Python."),
 
-        ("4.4 Aggregation Module (Hadoop MapReduce)",
+        ("Aggregation Module (Hadoop MapReduce)",
          "This module performs the central aggregation of the project using Hadoop "
          "Streaming, in which the mapper and the reducer are ordinary Python programs that "
          "read standard input and write standard output. The mapper keeps a running total "
@@ -897,7 +952,7 @@ def modules(doc):
           "Count the hours at or above 40 \u00b0C in a second MapReduce job."],
          "Hadoop Streaming MapReduce, Python."),
 
-        ("4.5 Query Module (Apache Hive)",
+        ("Query Module (Apache Hive)",
          "This module expresses the same work as SQL so that the data can be queried by "
          "anyone who knows SQL rather than only by a programmer. The file contains the "
          "table definitions a real Hive cluster needs and seven analysis queries which run "
@@ -913,7 +968,7 @@ def modules(doc):
           "Find the wettest and driest year of each district in one pass."],
          "Apache Hive, HiveQL, Spark SQL."),
 
-        ("4.6 Analysis and Forecasting Module (Spark SQL and statsmodels)",
+        ("Analysis and Forecasting Module (Spark SQL and statsmodels)",
          "This module turns the monthly table into the figures that are actually quoted. "
          "Trends are computed as distributed sums so that no district's data has to be "
          "collected onto one machine, which is what allows the same code to scale.",
@@ -926,7 +981,7 @@ def modules(doc):
           "Fit a seasonal ARIMA model and validate it on 24 held-out months."],
          "Apache Spark SQL, PySpark, statsmodels, NumPy, pandas."),
 
-        ("4.7 Benchmark Module",
+        ("Benchmark Module",
          "This module measures whether the distributed tools actually earn their place. "
          "The identical job is executed on four engines and timed, and the result is "
          "reported as measured even though it does not support the expected conclusion.",
@@ -937,7 +992,7 @@ def modules(doc):
           "Record the execution time and the number of result rows for each engine."],
          "pandas, Apache Spark, Hadoop Streaming, Python."),
 
-        ("4.8 Visualization and Deployment Module",
+        ("Visualization and Deployment Module",
          "This module presents every result through an interactive web dashboard and "
          "publishes it automatically. The dashboard also provides the velocity dimension "
          "of the project, because the archive ends in 2025 while weather stations continue "
@@ -953,8 +1008,8 @@ def modules(doc):
          "HTML, CSS, JavaScript, Chart.js, Matplotlib, GitHub Actions, GitHub Pages."),
     ]
 
-    for title, desc, funcs, tools in mods:
-        sec(doc, title)
+    for number, (title, desc, funcs, tools) in enumerate(mods, 1):
+        sec(doc, f"4.{number} {title}")
         body(doc, desc)
         bullets(doc, funcs)
         tools_line(doc, tools)
@@ -962,7 +1017,7 @@ def modules(doc):
 
 # ============================================================== chapter 5
 def requirements(doc):
-    chapter(doc, "Chapter 5: System Requirements")
+    chapter(doc, 5, "System Requirements")
     body(doc,
          "This chapter consolidates the software, performance and hardware requirements "
          "for running the Tamil Nadu Climate Explorer and its data-processing pipeline.")
@@ -986,14 +1041,14 @@ def requirements(doc):
         ["Iowa State mesonet", "Observation source", "Live METAR readings from ten airport stations"],
         ["GitHub Actions", "Automation", "Builds and deploys the dashboard on every push"],
         ["GitHub Pages", "Hosting", "Serves the public dashboard"],
-    ], widths=[1.75, 1.6, 2.92], caption="Table 5.1: Tools and Technologies Used", font=9.5)
+    ], widths=[1.81, 1.66, 3.03], caption="Table 5.1: Tools and Technologies Used", font=9.5)
 
     sec(doc, "5.2 Performance Requirements")
     body(doc,
          "The system must process the hourly archive of all 38 districts of Tamil Nadu "
          "while maintaining good processing speed and complete data accuracy.")
 
-    subsec(doc, "5.2.1 System Performance")
+    subsec(doc, "System Performance")
     bullets(doc, [
         "Cleaning and reshaping 28.6 million rows must complete in a few minutes.",
         "The aggregation must produce identical results on MapReduce and on Spark.",
@@ -1002,7 +1057,7 @@ def requirements(doc):
         "The complete pipeline must finish in under ten minutes on an eight-core machine.",
     ])
 
-    subsec(doc, "5.2.2 Data Processing Performance")
+    subsec(doc, "Data Processing Performance")
     bullets(doc, [
         "Input and output: HDFS must provide block-level distributed reading of the "
         "942 MB archive.",
@@ -1014,7 +1069,7 @@ def requirements(doc):
         "readings, and a year unless it holds all twelve months.",
     ])
 
-    subsec(doc, "5.2.3 Scalability")
+    subsec(doc, "Scalability")
     bullets(doc, [
         "The same mapper, reducer and HiveQL files run unchanged on a multi-node Hadoop "
         "cluster; only the input and output paths change.",
@@ -1026,7 +1081,7 @@ def requirements(doc):
         "be added on top of the monthly table.",
     ])
 
-    subsec(doc, "5.2.4 Reliability and Fault Tolerance")
+    subsec(doc, "Reliability and Fault Tolerance")
     bullets(doc, [
         "HDFS replicates every block, so the loss of a machine does not lose data.",
         "MapReduce re-executes a failed task on another node.",
@@ -1038,7 +1093,7 @@ def requirements(doc):
         "live request fails.",
     ])
 
-    subsec(doc, "5.2.5 Measured Execution Time")
+    subsec(doc, "Measured Execution Time")
     body(doc,
          "Table 5.2 reports times measured on the development machine, an eight-core "
          "laptop. The four engine timings are the output of the benchmark stage and refer "
@@ -1054,9 +1109,9 @@ def requirements(doc):
         ["Seven HiveQL queries", "Seconds each", "Executed over the cached monthly table"],
         ["Seasonal ARIMA fit and backtest", "Under a minute", "Four candidate orders, then a 24-month holdout"],
         ["Full pipeline, all stages", "About 9 minutes", "7 minutes when the benchmark is skipped"],
-    ], widths=[2.1, 1.35, 2.82], caption="Table 5.2: Measured Execution Time", font=9.5)
+    ], widths=[2.18, 1.40, 2.92], caption="Table 5.2: Measured Execution Time", font=9.5)
 
-    subsec(doc, "5.2.6 Integration Performance")
+    subsec(doc, "Integration Performance")
     bullets(doc, [
         "The handover between HDFS, MapReduce, Hive and Spark is by file, so no stage "
         "waits on another process.",
@@ -1068,7 +1123,7 @@ def requirements(doc):
         "request rather than 38.",
     ])
 
-    subsec(doc, "5.2.7 Performance Monitoring")
+    subsec(doc, "Performance Monitoring")
     bullets(doc, [
         "Use the NameNode and ResourceManager web interfaces to monitor HDFS and cluster "
         "performance on a cluster.",
@@ -1091,9 +1146,9 @@ def requirements(doc):
         ["Java", "JDK 11", "JDK 17", "Spark 3.5 does not support Java 25"],
         ["Network", "Broadband", "High-speed connection", "342 archive requests and the live weather APIs"],
         ["Monitor", "15-inch display", "17-inch or above", "Dashboard charts and the district table"],
-    ], widths=[1.25, 1.55, 1.7, 1.77], caption="Table 5.3: System Configuration", font=9.5)
+    ], widths=[1.30, 1.61, 1.76, 1.83], caption="Table 5.3: System Configuration", font=9.5)
 
-    subsec(doc, "5.3.1 Cluster Setup")
+    subsec(doc, "Cluster Setup")
     body(doc,
          "On a real cluster the project uses HDFS for storage, YARN for scheduling and "
          "Hadoop Streaming for the MapReduce jobs, with the NameNode holding the file "
@@ -1104,7 +1159,7 @@ def requirements(doc):
          "present on the classpath and perform the file reading. Moving to a cluster "
          "requires only the path changes shown in section 7.4.")
 
-    subsec(doc, "5.3.2 Peripheral Devices")
+    subsec(doc, "Peripheral Devices")
     bullets(doc, [
         "Keyboard and mouse for development and for operating the dashboard.",
         "External storage drive for backups of the 942 MB archive and the result tables.",
@@ -1112,7 +1167,7 @@ def requirements(doc):
         "the automatic deployment.",
     ])
 
-    subsec(doc, "5.3.3 Cloud-Based Alternative")
+    subsec(doc, "Cloud-Based Alternative")
     body(doc,
          "If the project is extended to a cloud platform such as AWS EMR, Google Dataproc "
          "or a set of cloud virtual machines, local hardware upgrades are not required. "
@@ -1123,7 +1178,7 @@ def requirements(doc):
 
 # ============================================================== chapter 6
 def dataset(doc):
-    chapter(doc, "Chapter 6: Dataset Description")
+    chapter(doc, 6, "Dataset Description")
 
     sec(doc, "6.1 Dataset Overview")
     body(doc,
@@ -1153,7 +1208,7 @@ def dataset(doc):
         ["relative_humidity_2m", "%", "How saturated the air is. Used in the monthly table and in the live panel."],
         ["precipitation", "mm", "Rain that fell during that hour. Summed into monthly and annual totals and split into the four IMD seasons."],
         ["wind_speed_10m", "km/h", "Wind speed ten metres above the ground. Used in the live panel."],
-    ], widths=[1.6, 0.8, 3.87], caption="Table 6.1: Columns of the Hourly Dataset", font=10)
+    ], widths=[1.66, 0.83, 4.01], caption="Table 6.1: Columns of the Hourly Dataset", font=10)
 
     body(doc,
          "A single request for 86 years of hourly data for 38 places is refused by the "
@@ -1229,7 +1284,7 @@ def dataset(doc):
          "hive/tn_climate_queries.hql. Three of them produce results quoted directly in "
          "this report and are reproduced here in full.")
 
-    subsec(doc, "6.4.1 Statewide Yearly Temperature and Rainfall")
+    subsec(doc, "Statewide Yearly Temperature and Rainfall")
     code(doc, [
         "SELECT year, ROUND(AVG(avg_temp), 3) AS avg_temp,",
         "       ROUND(AVG(total_rain_mm) * 12, 1) AS avg_annual_rain_mm,",
@@ -1238,7 +1293,7 @@ def dataset(doc):
         "HAVING COUNT(DISTINCT month) = 12 ORDER BY year;",
     ])
 
-    subsec(doc, "6.4.2 Share of each District's Rain Falling in each Season")
+    subsec(doc, "Share of each District's Rain Falling in each Season")
     code(doc, [
         "SELECT district, season, ROUND(SUM(total_rain_mm), 0) AS season_rain_mm,",
         "       ROUND(100 * SUM(total_rain_mm)",
@@ -1248,7 +1303,7 @@ def dataset(doc):
         "ORDER BY district, season_rain_mm DESC;",
     ])
 
-    subsec(doc, "6.4.3 Districts Setting their Hottest Month in each Decade")
+    subsec(doc, "Districts Setting their Hottest Month in each Decade")
     code(doc, [
         "SELECT decade, COUNT(*) AS districts_with_record FROM (",
         "  SELECT district, decade,",
@@ -1258,7 +1313,7 @@ def dataset(doc):
         "WHERE rn = 1 GROUP BY decade ORDER BY decade;",
     ])
 
-    subsec(doc, "6.4.4 The Remaining Queries")
+    subsec(doc, "The Remaining Queries")
     bullets(doc, [
         "Decadal mean temperature and rainfall of every district.",
         "The hottest month ever recorded in each district, with its year.",
@@ -1279,10 +1334,10 @@ def dataset(doc):
         ["3", "Drop rows with no temperature", "Nothing can be averaged from an empty reading, and filling it would invent a measurement", "28,647,554"],
         ["4", "Range check, keep \u221220 \u00b0C to 60 \u00b0C", "Catches sensor and encoding errors. Nothing was outside the range", "28,647,554"],
         ["5", "Remove duplicate district and hour pairs", "The chunked download could overlap at a boundary. None did", "28,647,554"],
-    ], widths=[0.35, 1.7, 3.07, 1.15], caption="Table 6.2: Data Cleaning Steps and Row Counts",
+    ], widths=[0.36, 1.76, 3.18, 1.19], caption="Table 6.2: Data Cleaning Steps and Row Counts",
         font=9.5)
 
-    subsec(doc, "6.5.1 Two Rules that Keep the Results Honest")
+    subsec(doc, "Two Rules that Keep the Results Honest")
     bullets(doc, [
         "A month is counted only if it contains at least 672 hourly readings. 672 is 28 "
         "days multiplied by 24 hours, the shortest complete month. Without this rule a "
@@ -1309,7 +1364,7 @@ def dataset(doc):
 
 # ============================================================== chapter 7
 def implementation(doc):
-    chapter(doc, "Chapter 7: Implementation and Results")
+    chapter(doc, 7, "Implementation and Results")
     body(doc,
          "This chapter presents the core program excerpts of the pipeline, the setup and "
          "run procedure, the console output that confirms each stage completed, the "
@@ -1576,12 +1631,12 @@ def implementation(doc):
         ["Temperature forecast accuracy", "SARIMA (2,0,2)(0,1,1,12), holdout RMSE 0.61 \u00b0C"],
         ["Rainfall forecast accuracy", "SARIMA (0,1,1)(0,1,1,12), holdout RMSE 55.75 mm (not usable)"],
         ["Fastest engine in the benchmark", "MapReduce, 59.5 s"],
-    ], widths=[2.4, 3.87], caption="Table 7.1: Output Parameters", font=9.5)
+    ], widths=[2.49, 4.01], caption="Table 7.1: Output Parameters", font=9.5)
 
 
 # ============================================================== chapter 8
 def conclusion(doc):
-    chapter(doc, "Chapter 8: Conclusion")
+    chapter(doc, 8, "Conclusion")
     body(doc,
          "This project demonstrates the use of Big Data technologies to measure how the "
          "climate of Tamil Nadu has changed over 86 years. An hourly archive of 28,647,554 "
@@ -1630,51 +1685,51 @@ def conclusion(doc):
 
 # ============================================================== chapter 9
 def future(doc):
-    chapter(doc, "Chapter 9: Future Enhancements")
+    chapter(doc, 9, "Future Enhancement")
     items = [
-        ("9.1 Validation against IMD Station Data",
+        ("1. Validation against IMD Station Data",
          "The India Meteorological Department holds the official station record for Tamil "
          "Nadu. Its API is free but access is granted by application, with the requesting "
          "organisation's address registered in advance. Obtaining that access would allow "
          "the ERA5 reanalysis used here to be compared directly against official station "
          "readings, district by district, which would turn this work from the use of a "
          "dataset into a test of how well that dataset represents Tamil Nadu."),
-        ("9.2 More than One Point per District",
+        ("2. More than One Point per District",
          "At present each district is represented by the coordinates of its headquarters "
          "town. Taking several points per district and averaging them would represent "
          "districts with hills and plains far better, and the Nilgiris in particular."),
-        ("9.3 Execution on a Real Multi-Node Cluster",
+        ("3. Execution on a Real Multi-Node Cluster",
          "The mapper, reducer and HiveQL files already run unchanged on a cluster. "
          "Executing them on several machines would replace the single-machine scaling "
          "argument of this report with a measured multi-node result, and would allow the "
          "benchmark to be repeated at a data size where the distributed engines win."),
-        ("9.4 Extension to the Whole of India",
+        ("4. Extension to the Whole of India",
          "The pipeline is not specific to Tamil Nadu. Supplying a larger list of district "
          "coordinates would extend it to every district of India, which is roughly twenty "
          "times the present volume and would move the work firmly beyond what a single "
          "machine can hold in memory."),
-        ("9.5 Machine Learning for Seasonal Prediction",
+        ("5. Machine Learning for Seasonal Prediction",
          "The present forecast is a statistical seasonal ARIMA model, which works for "
          "temperature but fails for rainfall. Methods that can use additional predictors, "
          "such as sea surface temperature indices, may succeed where the present model "
          "cannot, and this is the natural next experiment."),
-        ("9.6 Alerts and a Public Service",
+        ("6. Alerts and a Public Service",
          "Because the pipeline already counts hours above 40 \u00b0C and holds the normal for "
          "every calendar day, it could raise an alert when a district is forecast to "
          "exceed its own normal by a chosen margin, and deliver it by message to farmers "
          "and local administrators."),
-        ("9.7 Tamil Language Interface",
+        ("7. Tamil Language Interface",
          "The dashboard is in English. Providing the same information in Tamil would make "
          "it usable by the people most affected by the changes it measures."),
     ]
     for title, text in items:
-        sec(doc, title)
+        subsec(doc, title)
         body(doc, text)
 
 
 # ============================================================= chapter 10
 def references(doc):
-    chapter(doc, "Chapter 10: References")
+    chapter(doc, 10, "References")
     refs = [
         "R. Rohde, R. A. Muller, R. Jacobsen, E. Muller, S. Perlmutter, A. Rosenfeld, "
         "J. Wurtele, D. Groom and C. Wickham, \u201cA New Estimate of the Average Earth Surface "
@@ -1738,25 +1793,32 @@ def main():
     doc = Document()
     style_document(doc)
 
+    # Three sections, because the three parts are numbered differently: the
+    # title page carries no number at all, the certificate is page i and the
+    # rest of the front matter runs on from it, and the body restarts at 1.
     title_page(doc)
+
+    doc.add_section(WD_SECTION.NEW_PAGE)
+    style_document(doc)
     certificate(doc)
     abstract(doc)
-    lists(doc)
     contents(doc)
+    lists(doc)
 
-    # The body starts a new section so that it can restart at page 1.
-    body_section = doc.add_section(WD_SECTION.NEW_PAGE)
+    doc.add_section(WD_SECTION.NEW_PAGE)
     style_document(doc)
-    number_format(doc.sections[0], "lowerRoman", 1)
+    # The section objects have to be read back from the document rather than
+    # kept from add_section: adding the next section hands the element that
+    # call returned on to the section after it.
+    title_section, front_section, body_section = doc.sections[:3]
+    number_format(front_section, "lowerRoman", 1)
     number_format(body_section, "decimal", 1)
     # Unlink first: a linked footer is the previous section's own footer, so
-    # adding the field to both would print the page number twice.
-    body_section.footer.is_linked_to_previous = False
-    for section in doc.sections:
-        page_number_footer(section)
-    # The title page carries no number, so the certificate is the first page
-    # that shows one, and it shows ii.
-    doc.sections[0].different_first_page_header_footer = True
+    # adding the field to a linked one would print the number on all three.
+    for section in (title_section, front_section, body_section):
+        section.footer.is_linked_to_previous = False
+    page_number_footer(front_section)
+    page_number_footer(body_section)
 
     introduction(doc)
     literature(doc)
