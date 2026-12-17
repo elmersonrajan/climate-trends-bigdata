@@ -57,7 +57,6 @@ TITLE = ("Tamil Nadu Climate Explorer: A Hadoop, MapReduce and Spark Based "
          "Climate Trend Analysis and Weather Intelligence System")
 INSTRUCTOR = "D. Vijaya Kumar, B.E, M.S"
 INSTRUCTOR_RANK = "Assistant Professor(Sr.Grade),"
-CERT_DATE = ""        # left blank to be written in by hand
 MONTH_YEAR = "DECEMBER 2026"
 
 BODY_FONT = "Times New Roman"
@@ -474,10 +473,7 @@ def certificate(doc):
 
     split_row(space('place', 100), 'K. R. Nagar, Kovilpatti', 'Course Instructor',
               left_bold='Place: ')
-    # The date sits level with the instructor's name, in the white space the
-    # format leaves beside the signature block.
-    split_row(space('instructor', 36), CERT_DATE, INSTRUCTOR,
-              left_bold='Date: ', bold_right=False)
+    indented(INSTRUCTOR, space('instructor', 36))
     indented(INSTRUCTOR_RANK, space('asst', 18))
     indented('Department of CSE,', space('dept', 18))
     indented('National Engineering College, Kovilpatti.', space('college', 18))

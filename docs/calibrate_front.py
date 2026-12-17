@@ -46,7 +46,7 @@ MATCH = {
     "anna": "ANNA UNIVERSITY", "nec": "NATIONAL ENGINEERING COLLEGE, K",
     "autonomous": "Autonomous", "month": "DECEMBER",
     "cert_body": "This report titled", "place": "Place:",
-    "instructor": "Date:", "asst": "Assistant Professor",
+    "instructor": "Vijaya Kumar", "asst": "Assistant Professor",
     "dept": "Department of CSE",
     "college": "National Engineering College, Kovilpatti",
     "submitted_to": "Submitted to", "viva": "viva voice",
