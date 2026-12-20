@@ -493,6 +493,7 @@ table.data td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; 
 
 footer { margin-top: 22px; padding-block: 18px 40px; color: var(--ink-3); font-size: 12.5px; border-top: 1px solid var(--line); }
 footer .by { color: var(--ink-2); font-weight: 500; margin-bottom: 5px; }
+footer .by a { color: inherit; text-underline-offset: 3px; }
 a { color: var(--cool); }
 :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -879,7 +880,7 @@ a { color: var(--cool); }
     </section>
 
     <footer>
-      <p class="by">Elmerson R &mdash; Big Data Analytics and Management Laboratory, M.E. CSE</p>
+      <p class="by"><a href="https://elmerson.me/" rel="author">Elmerson Rajan</a> &mdash; Big Data Analytics and Management Laboratory, M.E. CSE</p>
       <p>
         Data: Open-Meteo Historical Weather API (ERA5 reanalysis), CC-BY 4.0, the Open-Meteo
         forecast API for live conditions, and aviationweather.gov METAR for station readings.
