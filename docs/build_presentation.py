@@ -349,7 +349,6 @@ def slide_screenshots(prs):
         ("predict.png", "Date and District Lookup with the Seasonal ARIMA Forecast"),
         ("trends.png", "Warming Trends, Anomalies and the Warming Stripes"),
         ("districts.png", "District Ranking and the Searchable District Explorer"),
-        ("method.png", "Engine Benchmark, Pipeline Stages and Stated Limitations"),
     ]
     for name, caption in shots:
         slide = blank(prs)

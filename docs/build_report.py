@@ -551,16 +551,15 @@ FIGURES = [
     ("7.2", "Dashboard \u2013 Date and District Lookup with Seasonal ARIMA"),
     ("7.3", "Dashboard \u2013 Warming Trends and Warming Stripes"),
     ("7.4", "Dashboard \u2013 District Ranking and District Explorer"),
-    ("7.5", "Dashboard \u2013 Engine Benchmark, Pipeline and Limitations"),
-    ("7.6", "Annual Mean Temperature of Tamil Nadu, 1940\u20132025"),
-    ("7.7", "All 38 Districts Ranked by Warming Rate"),
-    ("7.8", "Month by Decade Temperature Anomaly Grid"),
-    ("7.9", "Rainfall by Season and the Wettest Districts"),
-    ("7.10", "Hours at or above 40 \u00b0C in each Year"),
-    ("7.11", "Annual Rainfall and its Trend"),
-    ("7.12", "Decade in which each District set its Hottest Month"),
-    ("7.13", "Seasonal ARIMA Forecast of Monthly Temperature"),
-    ("7.14", "Processing Time by Engine"),
+    ("7.5", "Annual Mean Temperature of Tamil Nadu, 1940\u20132025"),
+    ("7.6", "All 38 Districts Ranked by Warming Rate"),
+    ("7.7", "Month by Decade Temperature Anomaly Grid"),
+    ("7.8", "Rainfall by Season and the Wettest Districts"),
+    ("7.9", "Hours at or above 40 \u00b0C in each Year"),
+    ("7.10", "Annual Rainfall and its Trend"),
+    ("7.11", "Decade in which each District set its Hottest Month"),
+    ("7.12", "Seasonal ARIMA Forecast of Monthly Temperature"),
+    ("7.13", "Processing Time by Engine"),
 ]
 
 TABLES = [
@@ -859,8 +858,8 @@ def proposed_work(doc):
 
     subsec(doc, "Dashboard Output")
     body(doc,
-         "The web dashboard presents the results in five views \u2013 Now, Predict, Trends, "
-         "Districts and Method \u2013 with charts drawn by Chart.js from the inlined JSON, so "
+         "The web dashboard presents the results in four views \u2013 Now, Predict, Trends "
+         "and Districts \u2013 with charts drawn by Chart.js from the inlined JSON, so "
          "the page opens with no server and no database. A separate live layer bypasses "
          "the archive completely: current conditions for all 38 districts are fetched from "
          "the Open-Meteo forecast API on every page load, and real thermometer readings "
@@ -903,7 +902,7 @@ def proposed_work(doc):
          "anomalies against the 1961\u20131990 normal, seasonal rainfall shares and "
          "extreme-heat counts. statsmodels fits the seasonal ARIMA model, and a separate "
          "stage builds the 13,870 day-by-day normals. The presentation layer is a single "
-         "self-contained HTML page that displays all results in five views using Chart.js, "
+         "self-contained HTML page that displays all results in four views using Chart.js, "
          "fetches the live layer directly in the browser, and is published to GitHub Pages "
          "by a GitHub Actions workflow on every push.")
 
@@ -1040,7 +1039,7 @@ def modules(doc):
          "of the project, because the archive ends in 2025 while weather stations continue "
          "to report every hour.",
          ["Export all result tables as one JSON file and inline it into the page.",
-          "Display five views: Now, Predict, Trends, Districts and Method.",
+          "Display four views: Now, Predict, Trends and Districts.",
           "Draw charts with Chart.js and show the warming stripes of 86 years.",
           "Fetch live conditions for all 38 districts in a single API request.",
           "Fetch live thermometer readings from ten airport weather stations.",
@@ -1587,7 +1586,7 @@ def implementation(doc):
          "The dashboard is published at elmerson.me/climate-trends-bigdata. It is a single "
          "self-contained HTML file: every archive figure is computed by the pipeline and "
          "inlined at build time, while the live weather is fetched when the page opens. "
-         "The page is organised as five views rather than one long scroll, and every view "
+         "The page is organised as four views rather than one long scroll, and every view "
          "has its own web address.")
 
     shots = [
@@ -1612,11 +1611,6 @@ def implementation(doc):
          "against the median, shows "
          "the rainfall trend at both ends, and provides a searchable, sortable table of all "
          "38 districts."),
-        ("method.png", "Figure 7.5: Dashboard \u2013 Engine Benchmark, Pipeline and Limitations",
-         "Figure 7.5 shows the Method view, which publishes the benchmark, the five pipeline "
-         "stages and the four "
-         "limitations of the work, so that the basis of every other figure is visible on "
-         "the site itself."),
     ]
     for i, (name, caption, note) in enumerate(shots):
         figure(doc, SHOTS / name, caption, width=6.2, break_before=True)
@@ -1628,47 +1622,47 @@ def implementation(doc):
          "the same result tables that feed the dashboard, so the report and the website "
          "cannot disagree.")
     charts = [
-        ("01_tn_warming_curve.png", "Figure 7.6: Annual Mean Temperature of Tamil Nadu, 1940\u20132025",
-         "Figure 7.6 plots the annual mean temperature of the state for every year from "
+        ("01_tn_warming_curve.png", "Figure 7.5: Annual Mean Temperature of Tamil Nadu, 1940\u20132025",
+         "Figure 7.5 plots the annual mean temperature of the state for every year from "
          "1940 to 2025, with a ten-year running mean drawn over it. The yearly values "
          "scatter by about half a degree, but the running mean rises steadily from the "
          "1980s onward, which is the long-term warming this project set out to measure."),
-        ("02_district_warming.png", "Figure 7.7: All 38 Districts Ranked by Warming Rate",
-         "Figure 7.7 ranks all 38 districts by the slope of their temperature trend since "
+        ("02_district_warming.png", "Figure 7.6: All 38 Districts Ranked by Warming Rate",
+         "Figure 7.6 ranks all 38 districts by the slope of their temperature trend since "
          "1950. Theni warms fastest at +2.05 \u00b0C per century and the Nilgiris alone shows "
          "a slight cooling that cannot be separated from no trend. The spread between the "
          "fastest and the slowest district is wider than the statewide figure suggests."),
-        ("03_seasonal_heatmap.png", "Figure 7.8: Month by Decade Temperature Anomaly Grid",
-         "Figure 7.8 shows each calendar month in each decade as its departure from the "
+        ("03_seasonal_heatmap.png", "Figure 7.7: Month by Decade Temperature Anomaly Grid",
+         "Figure 7.7 shows each calendar month in each decade as its departure from the "
          "1961\u20131990 normal. Reading down a column shows how one month has changed over "
          "86 years, and reading across a row shows which months of a decade were unusual. "
          "The recent decades are warm in almost every month, not only in summer."),
-        ("04_monsoon_split.png", "Figure 7.9: Rainfall by Season and the Wettest Districts",
-         "Figure 7.9 divides the state's rain between the four seasons and lists the "
+        ("04_monsoon_split.png", "Figure 7.8: Rainfall by Season and the Wettest Districts",
+         "Figure 7.8 divides the state's rain between the four seasons and lists the "
          "wettest districts. The northeast monsoon of September to November brings 47.9 "
          "per cent of the total against 24.6 per cent from the southwest monsoon, which "
          "is what distinguishes Tamil Nadu from most of India."),
-        ("05_extreme_heat.png", "Figure 7.10: Hours at or above 40 \u00b0C in each Year",
-         "Figure 7.10 counts, for each year, the hours in which any district recorded 40 "
+        ("05_extreme_heat.png", "Figure 7.9: Hours at or above 40 \u00b0C in each Year",
+         "Figure 7.9 counts, for each year, the hours in which any district recorded 40 "
          "\u00b0C or more. The count can only be produced from the hourly layer, since a "
          "monthly mean hides it entirely, and it rises over the record: the archive holds "
          "54,347 such hours in all."),
-        ("06_rainfall_trend.png", "Figure 7.11: Annual Rainfall and its Trend",
-         "Figure 7.11 plots total annual rainfall with a fitted trend line. Rainfall "
+        ("06_rainfall_trend.png", "Figure 7.10: Annual Rainfall and its Trend",
+         "Figure 7.10 plots total annual rainfall with a fitted trend line. Rainfall "
          "varies far more between years than temperature does, and the trend is weak "
          "beside that variation, which is the same reason the seasonal forecast succeeds "
          "for temperature and fails for rainfall."),
-        ("07_records_by_decade.png", "Figure 7.12: Decade in which each District set its Hottest Month",
-         "Figure 7.12 shows, for each decade, how many districts recorded their hottest "
+        ("07_records_by_decade.png", "Figure 7.11: Decade in which each District set its Hottest Month",
+         "Figure 7.11 shows, for each decade, how many districts recorded their hottest "
          "month in it. If the climate were steady the records would fall evenly across "
          "the decades; instead 26 of the 38 districts set their record in 2010 or later."),
-        ("08_sarima_forecast.png", "Figure 7.13: Seasonal ARIMA Forecast of Monthly Temperature",
-         "Figure 7.13 compares the seasonal ARIMA forecast against the 24 months held back "
+        ("08_sarima_forecast.png", "Figure 7.12: Seasonal ARIMA Forecast of Monthly Temperature",
+         "Figure 7.12 compares the seasonal ARIMA forecast against the 24 months held back "
          "from the model. The forecast follows the seasonal cycle with a holdout error of "
          "0.61 \u00b0C for temperature. The same method applied to rainfall gives an error of "
          "55.75 mm, most of the monthly mean, and is reported here as unusable."),
-        ("09_benchmark.png", "Figure 7.14: Processing Time by Engine",
-         "Figure 7.14 compares the time each engine takes to produce the same monthly "
+        ("09_benchmark.png", "Figure 7.13: Processing Time by Engine",
+         "Figure 7.13 compares the time each engine takes to produce the same monthly "
          "table. MapReduce finishes in 59.5 seconds and pandas in 94.5, while Spark on "
          "eight cores takes 125.5 because this archive fits in one machine's memory. "
          "Spark's value is that it scales 4.1 times from one core to eight and keeps "

@@ -529,8 +529,6 @@ a { color: var(--cool); }
         <b>Trends</b><em>86 years of warming</em></button>
       <button class="navitem" type="button" data-go="districts">
         <b>Districts</b><em>All 38, ranked</em></button>
-      <button class="navitem" type="button" data-go="method">
-        <b>Method</b><em>Pipeline &amp; limits</em></button>
     </nav>
     <div class="sidefacts">
       <div class="sf"><b id="sfRows">&mdash;</b><span>hourly readings processed</span></div>
@@ -608,10 +606,6 @@ a { color: var(--cool); }
     <section class="view" id="v-predict" hidden>
       <div class="viewhead">
         <h1>What will it be like?</h1>
-        <p>
-          Two honest answers, each labelled for what it is: a real forecast inside the
-          16-day window, and the 86-year normal beyond it.
-        </p>
       </div>
 
       <div class="grid">
@@ -803,79 +797,6 @@ a { color: var(--cool); }
       </div>
     </section>
 
-    <!-- ================================================== METHOD -->
-    <section class="view" id="v-method" hidden>
-      <div class="viewhead">
-        <h1>How this was built</h1>
-        <p>
-          Five stages from hourly CSV to this page, and a measurement of whether the
-          distributed stack actually earned its place.
-        </p>
-      </div>
-
-      <div class="grid">
-        <div class="card c7" id="benchPanel">
-          <div class="cardhead"><h3>Processing time by engine</h3><span class="chip">Objective 8</span></div>
-          <p class="note">Same job on each engine, on an 8-core laptop</p>
-          <div class="chartbox short"><canvas id="cBench"></canvas></div>
-          <details class="why">
-            <summary>What this measurement actually shows</summary>
-            <p>
-              Spark goes from 520&nbsp;s on one core to 125&nbsp;s on eight, so it
-              parallelises 4.1&times;. But plain pandas still beats it here, because this
-              archive fits in one machine's memory and Spark's per-row overhead dominates.
-              MapReduce wins outright because combining inside the mapper shrinks millions
-              of records to a few thousand before anything is shuffled. The distributed
-              stack pays off when the data outgrows a single machine &mdash; that is the
-              honest lesson, and it is the opposite of what the benchmark was expected
-              to show.
-            </p>
-          </details>
-        </div>
-
-        <div class="card c5">
-          <div class="cardhead"><h3>Pipeline</h3><span class="chip">5 stages</span></div>
-          <p class="note">From hourly CSV to the figures on this site</p>
-          <div class="flow">
-            <div class="step"><div class="n">01</div><div class="t">Store</div><div class="d">HDFS in a cluster; local disk here</div></div>
-            <div class="step"><div class="n">02</div><div class="t">Clean</div><div class="d">Spark drops bad rows, derives year, month, season</div></div>
-            <div class="step"><div class="n">03</div><div class="t">Aggregate</div><div class="d">Hourly to monthly with MapReduce and HiveQL</div></div>
-            <div class="step"><div class="n">04</div><div class="t">Analyse</div><div class="d">Spark trends, anomalies, extremes, SARIMA</div></div>
-            <div class="step"><div class="n">05</div><div class="t">Visualise</div><div class="d">This dashboard</div></div>
-          </div>
-        </div>
-
-        <div class="c12">
-          <div class="notes">
-            <div class="note-card caution">
-              <h3>Reanalysis, not raw station readings</h3>
-              <p>The archive is ERA5, a weather model constrained by observations, served by
-                the Open-Meteo Historical Weather API under the CC BY 4.0 licence. It is
-                standard in climate research and complete to the hour, but it is not the same
-                as a thermometer reading from an IMD station.</p>
-            </div>
-            <div class="note-card">
-              <h3>One point per district</h3>
-              <p>Each district is represented by its headquarters' coordinates, so a large
-                district with varied terrain is reduced to a single location. The Nilgiris reads
-                far cooler than the plains for exactly this reason.</p>
-            </div>
-            <div class="note-card">
-              <h3>Only complete months and years</h3>
-              <p>A month needs at least 672 hourly readings to count, and a year needs all
-                twelve months. Partial periods are excluded rather than averaged, so no
-                half-year can masquerade as a record.</p>
-            </div>
-            <div class="note-card caution">
-              <h3>Local, not a cluster</h3>
-              <p>The MapReduce and Hive code is written in cluster-ready form, but it runs here
-                in Spark local mode across 8 cores because HDFS is not configured on this
-                machine.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
   </main>
 </div>
 
@@ -1884,7 +1805,7 @@ a { color: var(--cool); }
   loadRecent();
 
   /* ---------------- views ---------------- */
-  var VIEWS = ["now", "predict", "trends", "districts", "method"];
+  var VIEWS = ["now", "predict", "trends", "districts"];
 
   /* A canvas inside a hidden view measures zero, and Chart.js cannot recover
      from that with resize() - the chart has to be constructed while visible.
