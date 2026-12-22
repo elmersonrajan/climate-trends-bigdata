@@ -491,8 +491,6 @@ table.data td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; 
 .note-card p { font-size: 13.5px; color: var(--ink-2); margin-top: 7px; }
 .note-card.caution { background: var(--surface-2); }
 
-footer { margin-top: 22px; padding-block: 18px 40px; color: var(--ink-3); font-size: 12.5px; border-top: 1px solid var(--line); }
-footer .by { color: var(--ink-2); font-weight: 500; margin-bottom: 5px; }
 a { color: var(--cool); }
 :focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; border-radius: 3px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
@@ -852,8 +850,9 @@ a { color: var(--cool); }
             <div class="note-card caution">
               <h3>Reanalysis, not raw station readings</h3>
               <p>The archive is ERA5, a weather model constrained by observations, served by
-                Open-Meteo. It is standard in climate research and complete to the hour, but it
-                is not the same as a thermometer reading from an IMD station.</p>
+                the Open-Meteo Historical Weather API under the CC BY 4.0 licence. It is
+                standard in climate research and complete to the hour, but it is not the same
+                as a thermometer reading from an IMD station.</p>
             </div>
             <div class="note-card">
               <h3>One point per district</h3>
@@ -877,15 +876,6 @@ a { color: var(--cool); }
         </div>
       </div>
     </section>
-
-    <footer>
-      <p class="by">Elmerson R &mdash; Big Data Analytics and Management Laboratory, M.E. CSE</p>
-      <p>
-        Data: Open-Meteo Historical Weather API (ERA5 reanalysis), CC-BY 4.0, the Open-Meteo
-        forecast API for live conditions, and aviationweather.gov METAR for station readings.
-        Every figure computed by this project's Spark, MapReduce and Hive pipeline.
-      </p>
-    </footer>
   </main>
 </div>
 
